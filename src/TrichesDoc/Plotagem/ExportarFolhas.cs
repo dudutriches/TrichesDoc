@@ -126,7 +126,9 @@ namespace TrichesDoc.Plotagem
                             {
                                 if (opcoes == null) throw new InvalidOperationException("Configuração DWG indisponível.");
                                 opcoes.MergedViews = pedido.MesclarDwg;
-                                return doc.Export(pasta, item.Arquivo, ids, opcoes);
+                                if (!doc.Export(pasta, item.Arquivo, ids, opcoes)) return false;
+                                IncorporarImagensDwg.Processar(pasta);
+                                return true;
                             }
                         });
                 }

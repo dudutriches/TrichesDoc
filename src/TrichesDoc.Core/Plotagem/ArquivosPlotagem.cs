@@ -20,7 +20,7 @@ namespace TrichesDoc.Plotagem
             return Dispositivo.IsMatch(nome) ? "_" + nome : nome;
         }
 
-        // O Revit pode produzir XRefs, imagens e PCP junto com o DWG.
+        // O Revit pode produzir XRefs e PCP junto com o DWG.
         // Publicar o diretório inteiro preserva os caminhos relativos dessas referências.
         internal static string Exportar(string pasta, string nome, string extensao, Func<string, bool> gravar)
         {

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AutoCADDir Condition="'$(AutoCADDir)' == ''">$(ProgramW6432)\Autodesk\AutoCAD 2023</AutoCADDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="AcDbMgd" HintPath="$(AutoCADDir)\AcDbMgd.dll" Private="false" />
+    <Reference Include="AcCoreMgd" HintPath="$(AutoCADDir)\AcCoreMgd.dll" Private="false" />
+    <Reference Include="Autodesk.AutoCAD.Interop" HintPath="$(AutoCADDir)\Autodesk.AutoCAD.Interop.dll" EmbedInteropTypes="true" Private="false" />
+    <Reference Include="Autodesk.AutoCAD.Interop.Common" HintPath="$(AutoCADDir)\Autodesk.AutoCAD.Interop.Common.dll" EmbedInteropTypes="true" Private="false" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+</Project>

@@ -13,9 +13,17 @@ Em uma planta editável, abra **TrichesDoc → Detalhamento → Detalhar Automá
 3. Para DWG, escolha o padrão do Revit ou uma configuração de exportação do projeto. A opção **Mesclar vistas no DWG** controla a exportação das vistas da folha como referências externas.
 4. Escolha a pasta e clique em **Exportar**. O resumo lista as saídas e as falhas. Se já existir um destino com o mesmo nome, o Plotter preserva o arquivo existente e informa o conflito. Quando o Revit produz arquivos auxiliares para um DWG, o conjunto fica em uma subpasta com o nome escolhido.
 
+### Imagens da prancha e do selo
+
+Ao exportar uma prancha com imagens, o Plotter incorpora os pixels como objetos OLE no DWG. O cliente pode abrir o desenho em outro computador sem receber os PNGs do selo ou da prancha. Para enviar um único desenho quando a folha também contém vistas, marque **Mesclar vistas no DWG**.
+
+A incorporação usa o **AutoCAD completo 2023 para Windows** na máquina de quem exporta. O TrichesDoc abre uma instância em segundo plano para gravar o DWG, reabre o arquivo e confere os pixels e a posição de cada imagem. O cliente só recebe o desenho e pode abri-lo em um aplicativo que exiba objetos OLE. A transparência das imagens é composta sobre fundo branco.
+
+Se faltar uma imagem ou a conversão falhar, o resumo identifica o desenho afetado. PDFs e desenhos exportados sem imagens usam o exportador do Revit diretamente.
+
 ## Compilar e instalar
 
-Use Windows x64 com Revit 2023 instalado e SDK .NET 8. As janelas de detalhamento usam o runtime Microsoft Edge WebView2. O projeto referencia as DLLs locais do Revit e compila para .NET Framework 4.8. Para uma instalação do Revit em outra pasta, defina a variável de ambiente `RevitDir` antes do build.
+Para compilar, use Windows x64 com Revit 2023, AutoCAD 2023 e SDK .NET 8. As janelas de detalhamento usam o runtime Microsoft Edge WebView2. O projeto referencia as DLLs locais da Autodesk e compila para .NET Framework 4.8. Para instalações em outras pastas, defina `RevitDir` e `AutoCADDir` antes do build.
 
 ```powershell
 dotnet build TrichesDoc.sln -c Release

@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\TrichesDoc.Core\TrichesDoc.Core.csproj" />
+    <ProjectReference Include="..\TrichesDoc.Cad\TrichesDoc.Cad.csproj" ReferenceOutputAssembly="false" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <Reference Include="RevitAPI" HintPath="$(RevitDir)\RevitAPI.dll" Private="false" />
     <Reference Include="RevitAPIUI" HintPath="$(RevitDir)\RevitAPIUI.dll" Private="false" />
@@ -16,5 +17,10 @@
     <EmbeddedResource Include="Plotagem\JanelaPlotter.xaml" LogicalName="TrichesDoc.Plotagem.JanelaPlotter.xaml" />
     <None Update="ui\**\*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Icons\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="cad\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="CopiarConversorCad" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\TrichesDoc.Cad\bin\$(Configuration)\net48\TrichesDoc.Cad.dll"
+          DestinationFolder="$(TargetDir)cad" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

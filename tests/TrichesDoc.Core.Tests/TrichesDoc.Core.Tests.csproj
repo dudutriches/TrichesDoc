@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\TrichesDoc.Core\TrichesDoc.Core.csproj" />
+    <Reference Include="System.Drawing" />
+    <Compile Include="..\..\src\TrichesDoc.Cad\PixelsBitmapOle.cs" Link="Cad\PixelsBitmapOle.cs" />
   </ItemGroup>
 
 </Project>
