@@ -45,7 +45,8 @@ namespace TrichesDoc.Plotagem
                     string[] linhas = File.Exists(recibo) ? File.ReadAllLines(recibo) : Array.Empty<string>();
                     if (linhas.FirstOrDefault() != "OK")
                         throw new IOException("Falha ao incorporar imagens em " + Path.GetFileName(dwg) + ". " +
-                            (linhas.Length > 1 ? string.Join(" ", linhas.Skip(1)) : "O AutoCAD não confirmou a conversão."));
+                            (linhas.Length > 1 ? linhas[1] : "O AutoCAD não confirmou a conversão."),
+                            linhas.Length > 2 ? new InvalidOperationException(string.Join(Environment.NewLine, linhas.Skip(2))) : null);
                     if (!File.Exists(novo) || new FileInfo(novo).Length == 0)
                         throw new IOException("O AutoCAD não produziu o desenho verificado.");
                     candidatos.Add(dwg, novo);
