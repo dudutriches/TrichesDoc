@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using TrichesDoc.Core.Infra;
 
 namespace TrichesDoc.Plotagem
 {
@@ -33,13 +35,21 @@ namespace TrichesDoc.Plotagem
                 var lote = Exportar(doc, pedido);
                 if (lote.Sucessos == 0 && lote.Falhas > 0 && !lote.Cancelado)
                 {
-                    message = "Nenhum arquivo gerado.\n" + string.Join("\n", lote.Detalhes);
+                    message = "Nenhum arquivo gerado.\n" + string.Join("\n", lote.Detalhes) + "\n\nRegistro: " + Log.ArquivoDeHoje;
                     return Result.Failed;
                 }
+                string titulo = lote.Cancelado ? "Exportação interrompida" :
+                    lote.Falhas > 0 ? "Exportação parcial" : "Exportação concluída";
+                var resumo = new List<string>();
+                if (pedido.Pdf) resumo.Add($"PDF gerados: {lote.Pdfs} de {(pedido.CombinarPdf ? 1 : pedido.Itens.Count)}");
+                if (pedido.Dwg) resumo.Add($"DWG gerados: {lote.Dwgs} de {pedido.Itens.Count}");
+                resumo.Add("Destino: " + pedido.Pasta);
+                if (lote.Falhas > 0)
+                    resumo.Add($"\nFalhas: {lote.Falhas}\n{lote.PrimeiraFalha}\n\nRegistro: {Log.ArquivoDeHoje}");
                 new TaskDialog("Plotter · TrichesDoc")
                 {
-                    MainInstruction = lote.Cancelado ? "Exportação interrompida" : "Exportação concluída",
-                    MainContent = $"Arquivos principais gerados: {lote.Sucessos}\nFalhas: {lote.Falhas}\n\n{pedido.Pasta}",
+                    MainInstruction = titulo,
+                    MainContent = string.Join("\n", resumo),
                     ExpandedContent = string.Join("\n", lote.Detalhes)
                 }.Show();
                 return lote.Sucessos > 0 ? Result.Succeeded : Result.Cancelled;
@@ -47,6 +57,7 @@ namespace TrichesDoc.Plotagem
             catch (Autodesk.Revit.Exceptions.OperationCanceledException) { return Result.Cancelled; }
             catch (Exception ex)
             {
+                Log.Erro("Falha ao executar o Plotter.", ex);
                 message = ex.Message;
                 return Result.Failed;
             }
@@ -79,8 +90,11 @@ namespace TrichesDoc.Plotagem
         internal sealed class Resultado
         {
             internal readonly List<string> Detalhes = new List<string>();
-            internal int Sucessos;
+            internal int Pdfs;
+            internal int Dwgs;
+            internal int Sucessos => Pdfs + Dwgs;
             internal int Falhas;
+            internal string PrimeiraFalha;
             internal bool Cancelado;
         }
 
@@ -88,6 +102,7 @@ namespace TrichesDoc.Plotagem
         {
             pedido.Validar();
             var lote = new Resultado();
+            Log.Info($"Plotter: {doc.Title} | destino={pedido.Pasta} | itens={pedido.Itens.Count} | PDF={pedido.Pdf} | DWG={pedido.Dwg} | mesclar={pedido.MesclarDwg} | configuração DWG={pedido.ConfiguracaoDwg ?? "Padrão do Revit"}");
 
             void Gravar(string nome, string extensao, Func<string, bool> gravar)
             {
@@ -95,13 +110,18 @@ namespace TrichesDoc.Plotagem
                 {
                     string saida = ArquivosPlotagem.Exportar(pedido.Pasta, nome, extensao, gravar);
                     lote.Detalhes.Add("Gerado: " + saida);
-                    lote.Sucessos++;
+                    if (extensao == ".dwg") lote.Dwgs++;
+                    else lote.Pdfs++;
+                    Log.Info("Plotter: gerado " + Path.Combine(pedido.Pasta, saida));
                 }
                 catch (Autodesk.Revit.Exceptions.OperationCanceledException) { throw; }
                 catch (Exception ex)
                 {
-                    lote.Detalhes.Add(nome + extensao + " — " + ex.Message);
+                    string falha = nome + extensao + " — " + ex.Message;
+                    if (lote.Falhas == 0) lote.PrimeiraFalha = falha;
+                    lote.Detalhes.Add(falha);
                     lote.Falhas++;
+                    Log.Erro("Plotter: falha em " + Path.Combine(pedido.Pasta, nome + extensao), ex);
                 }
             }
 
@@ -134,6 +154,9 @@ namespace TrichesDoc.Plotagem
                 }
             }
             catch (Autodesk.Revit.Exceptions.OperationCanceledException) { lote.Cancelado = true; }
+            string resumo = $"TrichesDoc Plotter | PDF={lote.Pdfs} | DWG={lote.Dwgs} | falhas={lote.Falhas} | cancelado={lote.Cancelado} | destino={pedido.Pasta}";
+            Log.Info(resumo);
+            doc.Application.WriteJournalComment(resumo + (lote.Falhas > 0 ? " | " + lote.PrimeiraFalha + " | log=" + Log.ArquivoDeHoje : ""), true);
             return lote;
         }
 

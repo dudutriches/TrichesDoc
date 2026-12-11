@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Linq;
 using TrichesDoc.Cad;
 using Xunit;
 
@@ -7,6 +8,35 @@ namespace TrichesDoc.Core.Tests
 {
     public class PixelsBitmapOleTests
     {
+        [Theory]
+        [InlineData(800, 600, 1)]
+        [InlineData(2048, 2048, 1)]
+        [InlineData(2049, 2048, 2)]
+        [InlineData(4801, 1201, 2)]
+        [InlineData(1201, 4801, 2)]
+        [InlineData(6031, 4999, 8)]
+        public void DivideImagensGrandesSemOmitirOuRepetirPixels(int largura, int altura, int quantidade)
+        {
+            var faixas = PixelsBitmapOle.Faixas(new Size(largura, altura)).ToArray();
+            Assert.Equal(quantidade, faixas.Length);
+            int proximo = 0;
+            foreach (var faixa in faixas)
+            {
+                Assert.InRange((long)faixa.Width * faixa.Height, 1, 4 * 1024 * 1024);
+                if (largura >= altura)
+                {
+                    Assert.Equal(new Rectangle(proximo, 0, faixa.Width, altura), faixa);
+                    proximo = faixa.Right;
+                }
+                else
+                {
+                    Assert.Equal(new Rectangle(0, proximo, largura, faixa.Height), faixa);
+                    proximo = faixa.Bottom;
+                }
+            }
+            Assert.Equal(System.Math.Max(largura, altura), proximo);
+        }
+
         [Theory]
         [InlineData(72)]
         [InlineData(300)]

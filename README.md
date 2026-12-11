@@ -17,11 +17,11 @@ Abra **TrichesDoc → Exportação → Plotter**. A janela permite voltar a qual
 
 ### Imagens da prancha e do selo
 
-Ao exportar uma prancha com imagens, o Plotter incorpora os pixels como objetos OLE no DWG. O cliente pode abrir o desenho em outro computador sem receber os PNGs do selo ou da prancha. Para enviar um único desenho quando a folha também contém vistas, marque **Mesclar vistas no DWG**.
+Ao exportar uma prancha com imagens, o Plotter incorpora os pixels como objetos OLE no DWG. Imagens grandes são divididas em faixas contíguas que preservam a resolução e a posição na folha. O cliente pode abrir o desenho em outro computador sem receber os PNGs do selo ou da prancha. Para enviar um único desenho quando a folha também contém vistas, marque **Mesclar vistas no DWG**.
 
 A incorporação usa o **AutoCAD completo 2023 para Windows** na máquina de quem exporta. O TrichesDoc abre uma instância em segundo plano para gravar o DWG, reabre o arquivo e confere os pixels e a posição de cada imagem. O cliente só recebe o desenho e pode abri-lo em um aplicativo que exiba objetos OLE. A transparência das imagens é composta sobre fundo branco.
 
-Se faltar uma imagem ou a conversão falhar, o resumo identifica o desenho afetado. PDFs e desenhos exportados sem imagens usam o exportador do Revit diretamente.
+Ao terminar, o Plotter mostra quantos PDFs e DWGs foram gravados na pasta escolhida. Se faltar uma imagem ou algum arquivo falhar, o resumo identifica o primeiro erro e indica o log do dia em `%APPDATA%\TrichesDoc\logs`, com o resultado de cada arquivo. PDFs e desenhos exportados sem imagens usam o exportador do Revit diretamente.
 
 ## Compilar e instalar
 

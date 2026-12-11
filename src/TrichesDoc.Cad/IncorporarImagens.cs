@@ -38,6 +38,7 @@ namespace TrichesDoc.Cad
             {
                 linhas.Add("ERRO");
                 linhas.Add(ex.Message);
+                linhas.Add(ex.ToString());
             }
             using (var stream = new FileStream(recibo, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
@@ -48,6 +49,7 @@ namespace TrichesDoc.Cad
         {
             var imagens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var insercoes = new Dictionary<string, InsercaoOle>(StringComparer.OrdinalIgnoreCase);
+            var faixas = new Dictionary<string, FaixaBitmap[]>(StringComparer.OrdinalIgnoreCase);
             string temporaria = Path.Combine(Path.GetDirectoryName(saida), Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temporaria);
             try
@@ -79,7 +81,7 @@ namespace TrichesDoc.Cad
                         var visitados = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { entrada };
                         foreach (var externa in InsercoesXref.Coletar(tr, tabela, entrada, raiz, temporaria, visitados))
                         {
-                            GravarPonto(tr, externa.Posicao, null, externa.Bitmap, insercoes);
+                            GravarImagem(tr, externa.Posicao, null, externa.Bitmap, temporaria, faixas, insercoes);
                             imagens.Add(externa.Arquivo);
                         }
                         foreach (ObjectId entidade in rasters)
@@ -92,7 +94,7 @@ namespace TrichesDoc.Cad
                             string arquivo = Resolver(entrada, def);
                             var cantos = PrepararImagem(raster, arquivo, temporaria, out string bitmap);
                             foreach (var destino in PosicaoInsercao.DaImagem(tr, bloco, raster, cantos))
-                                GravarPonto(tr, destino, raster, bitmap, insercoes);
+                                GravarImagem(tr, destino, raster, bitmap, temporaria, faixas, insercoes);
                             ((RasterImage)tr.GetObject(entidade, OpenMode.ForWrite, false, true)).Erase();
                             definicoes.Add(def.ObjectId);
                             imagens.Add(arquivo);
@@ -196,28 +198,69 @@ namespace TrichesDoc.Cad
             return new Rectangle3d(NoPlano(x0, y1), NoPlano(x1, y1), NoPlano(x0, y0), NoPlano(x1, y0));
         }
 
-        private static void GravarPonto(Transaction tr, PosicaoInsercao destino, RasterImage raster, string bitmap,
-            Dictionary<string, InsercaoOle> insercoes)
+        private sealed class FaixaBitmap
         {
-            var bloco = (BlockTableRecord)tr.GetObject(destino.Bloco, OpenMode.ForWrite);
-            var ponto = new DBPoint(destino.Cantos.LowerLeft);
-            if (raster != null) ponto.SetPropertiesFrom(raster);
-            ponto.LayerId = destino.Camada;
-            ponto.Visible = destino.Visivel;
-            bloco.AppendEntity(ponto);
-            tr.AddNewlyCreatedDBObject(ponto, true);
-            var ordem = (DrawOrderTable)tr.GetObject(bloco.DrawOrderTableId, OpenMode.ForWrite);
-            if (raster != null && destino.Referencia == raster.ObjectId)
-                ordem.SwapOrder(raster.ObjectId, ponto.ObjectId);
-            else if (destino.Abaixo)
-                ordem.MoveBelow(new ObjectIdCollection { ponto.ObjectId }, destino.Referencia);
-            else ordem.MoveAbove(new ObjectIdCollection { ponto.ObjectId }, destino.Referencia);
-            insercoes.Add(ponto.Handle.ToString(), new InsercaoOle
+            internal string Arquivo;
+            internal System.Drawing.Rectangle Pixels;
+            internal System.Drawing.Size Tamanho;
+
+            internal Rectangle3d Posicionar(Rectangle3d cantos)
             {
-                Imagem = bitmap, Cantos = destino.Cantos,
-                PaperSpace = bloco.IsLayout && !string.Equals(bloco.Name, BlockTableRecord.ModelSpace, StringComparison.OrdinalIgnoreCase),
-                Camada = ponto.Layer, Dono = bloco.Handle.ToString()
-            });
+                if (Pixels.Size == Tamanho) return cantos;
+                var horizontal = cantos.UpperRight - cantos.UpperLeft;
+                var vertical = cantos.LowerLeft - cantos.UpperLeft;
+                Point3d Ponto(int x, int y) => cantos.UpperLeft +
+                    horizontal * ((double)x / Tamanho.Width) + vertical * ((double)y / Tamanho.Height);
+                return new Rectangle3d(Ponto(Pixels.Left, Pixels.Top), Ponto(Pixels.Right, Pixels.Top),
+                    Ponto(Pixels.Left, Pixels.Bottom), Ponto(Pixels.Right, Pixels.Bottom));
+            }
+
+            internal static FaixaBitmap[] Criar(string arquivo, string pasta)
+            {
+                using (var origem = new System.Drawing.Bitmap(arquivo))
+                    return PixelsBitmapOle.Faixas(origem.Size).Select(pixels =>
+                    {
+                        var faixa = new FaixaBitmap { Arquivo = arquivo, Pixels = pixels, Tamanho = origem.Size };
+                        if (pixels.Size != origem.Size)
+                        {
+                            faixa.Arquivo = Path.Combine(pasta, Guid.NewGuid().ToString("N") + ".png");
+                            using (var imagem = origem.Clone(pixels, origem.PixelFormat))
+                                imagem.Save(faixa.Arquivo, ImageFormat.Png);
+                        }
+                        return faixa;
+                    }).ToArray();
+            }
+        }
+
+        private static void GravarImagem(Transaction tr, PosicaoInsercao destino, RasterImage raster, string bitmap,
+            string pasta, Dictionary<string, FaixaBitmap[]> imagens, Dictionary<string, InsercaoOle> insercoes)
+        {
+            if (!imagens.TryGetValue(bitmap, out var faixas))
+                imagens.Add(bitmap, faixas = FaixaBitmap.Criar(bitmap, pasta));
+            var bloco = (BlockTableRecord)tr.GetObject(destino.Bloco, OpenMode.ForWrite);
+            var pontos = new ObjectIdCollection();
+            foreach (var faixa in faixas)
+            {
+                var cantos = faixa.Posicionar(destino.Cantos);
+                var ponto = new DBPoint(cantos.LowerLeft);
+                if (raster != null) ponto.SetPropertiesFrom(raster);
+                ponto.LayerId = destino.Camada;
+                ponto.Visible = destino.Visivel;
+                bloco.AppendEntity(ponto);
+                tr.AddNewlyCreatedDBObject(ponto, true);
+                pontos.Add(ponto.ObjectId);
+                insercoes.Add(ponto.Handle.ToString(), new InsercaoOle
+                {
+                    Imagem = faixa.Arquivo, Cantos = cantos,
+                    PaperSpace = bloco.IsLayout && !string.Equals(bloco.Name, BlockTableRecord.ModelSpace, StringComparison.OrdinalIgnoreCase),
+                    Camada = ponto.Layer, Dono = bloco.Handle.ToString()
+                });
+            }
+            var ordem = (DrawOrderTable)tr.GetObject(bloco.DrawOrderTableId, OpenMode.ForWrite);
+            // As faixas ficam contíguas na ordem de desenho, junto à imagem que será removida.
+            if (destino.Abaixo || (raster != null && destino.Referencia == raster.ObjectId))
+                ordem.MoveBelow(pontos, destino.Referencia);
+            else ordem.MoveAbove(pontos, destino.Referencia);
         }
 
         private static string Recortar(string arquivo, string pasta, double x0, double x1, double y0, double y1)
