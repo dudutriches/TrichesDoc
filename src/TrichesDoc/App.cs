@@ -28,7 +28,9 @@ namespace TrichesDoc
                 exportacao.AddItem(new PushButtonData("TrichesDoc.Plotter", "Plotter",
                     typeof(App).Assembly.Location, typeof(Plotagem.ExportarFolhas).FullName)
                 {
-                    ToolTip = "Exporta as folhas e vistas selecionadas em PDF e DWG."
+                    ToolTip = "Exporta as folhas e vistas selecionadas em PDF e DWG.",
+                    LargeImage = Icone("plotter_32.png"),
+                    Image = Icone("plotter_16.png")
                 });
                 return Result.Succeeded;
             }
