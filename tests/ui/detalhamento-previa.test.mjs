@@ -20,7 +20,7 @@ function carregar(alteracoes = {}) {
     dados: {
       criadas: 1, pendencias: 1, ignorados: 1, avisos: ['Calibração indisponível.'],
       linhas: [{ id: idLongo, motivo: 'A chamada cruzaria a tubulação.' }, { id: null, motivo: 'Veja a faixa da vista.' }],
-      preferencias: { IsDarkTheme: false }, versao: 'TrichesDoc 1.5.3',
+      preferencias: { IsDarkTheme: false }, versao: 'TrichesDoc 1.0.0',
       ...alteracoes,
     },
   });
@@ -32,7 +32,7 @@ test('prévia mostra as ações certas e envia decisões distintas ao Revit', ()
   carregar();
 
   assert.equal($('resumo').textContent, '1 tag nova · 1 pendência · 1 ignorado na coleta');
-  assert.equal($('versao').textContent, 'TrichesDoc 1.5.3');
+  assert.equal($('versao').textContent, 'TrichesDoc 1.0.0');
   assert.equal(documento.documentElement.getAttribute('data-tema'), 'claro');
   assert.equal($('bloco-avisos').hidden, false);
   assert.equal($('btn-descartar').textContent, 'Descartar prévia');

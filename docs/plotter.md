@@ -1,6 +1,10 @@
-# Referência funcional do Plotter
+# Plotter do TrichesDoc 1.0.0
 
-O Plotter do TrichesDoc usa os exportadores nativos do Revit 2023. A referência funcional foi o assembly gerenciado `UnMEP-Plotter.dll` instalado para essa versão do Revit. A inspeção estática com REA identificou a versão `2027.0.0.0` do assembly e o SHA-256 `73d57e7aade14bb6534981d60cbfc3b90b13f937208681f5791b06fcf55b4493`.
+A Plotter usa os exportadores nativos do Revit 2023. Ao abrir, seleciona **Padrão UnMEP** quando esse perfil DWG existe no projeto. Nos demais projetos, seleciona **Padrão do Revit**. Em **Nomenclatura**, o modelo `POS-{Número} - {Nome}` aplica o mesmo padrão aos PDFs individuais e aos DWGs das pranchas. A tabela mostra os nomes antes da exportação.
+
+## Referência funcional do UnMEP
+
+A referência para o Revit 2023 foi o assembly `UnMEP-Plotter.dll`, versão `2027.0.0.0`. A inspeção estática com REA identificou o SHA-256 `73d57e7aade14bb6534981d60cbfc3b90b13f937208681f5791b06fcf55b4493`.
 
 | Evidência na referência | Comportamento implementado no TrichesDoc |
 | --- | --- |
