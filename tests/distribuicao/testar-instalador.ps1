@@ -25,6 +25,7 @@ Validar ((Get-FileHash -LiteralPath $dll).Hash -eq $hash) 'A reinstalacao altero
 Validar ((Rodar $desinstalador) -eq 0 -and !(Test-Path -LiteralPath $manifesto) -and !(Test-Path -LiteralPath $dll)) 'Desinstalacao falhou'
 Validar ([IO.File]::ReadAllText($outro) -ceq '<RevitAddIns/>') 'O suplemento vizinho foi alterado'
 
+# A numeracao oficial comecou em 1.0.0 depois da distribuicao de teste 1.2.2.
 $legado = [IO.Directory]::CreateDirectory((Join-Path $addins 'TrichesDoc-1.2.2-anterior')).FullName
 $antiga = Join-Path $legado 'TrichesDoc.dll'
 [IO.File]::WriteAllText($antiga, 'versao anterior')

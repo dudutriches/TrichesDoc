@@ -36,7 +36,7 @@ const coleta = {
 };
 
 function carregar(alteracoes = {}) {
-  despachar({ tipo: 'carregar', dados: { ...etapaInicial, preferencias: { IsDarkTheme: false }, versao: 'TrichesDoc 1.5.3', ...alteracoes } });
+  despachar({ tipo: 'carregar', dados: { ...etapaInicial, preferencias: { IsDarkTheme: false }, versao: 'TrichesDoc 1.0.0', ...alteracoes } });
 }
 
 function responder(cmd, ok, extras = {}) {
@@ -115,7 +115,7 @@ test('PPCI exibe vista, escopo, grupos e rodapé após a escolha', () => {
   responder('selecionarDisciplina', true, { dados: coleta });
   assert.equal($('vista').textContent, 'PPCI - Pavimento 2 · 1:50');
   assert.equal($('resumo').textContent, '8 elementos candidatos · 1 ignorado na coleta');
-  assert.equal($('versao').textContent, 'TrichesDoc 1.5.3');
+  assert.equal($('versao').textContent, 'TrichesDoc 1.0.0');
   assert.equal(documento.documentElement.getAttribute('data-tema'), 'claro');
   assert.deepEqual($('escopo').children.map(opcao => opcao.textContent), ['Seleção atual (3)', 'Toda a vista ativa']);
   assert.equal($('escopo').value, 'true');

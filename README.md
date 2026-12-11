@@ -1,4 +1,4 @@
-# TrichesDoc
+# TrichesDoc 1.0.0
 
 Add-in da Triches Engenharia para **Autodesk Revit 2023**, com aba própria para detalhamento de plantas e exportação em PDF e DWG.
 
@@ -29,7 +29,7 @@ Ao terminar, o Plotter mostra quantos PDFs e DWGs foram gravados na pasta escolh
 
 ## Compilar e gerar o instalador
 
-Para compilar, use Windows x64 com Revit 2023, AutoCAD 2023 e SDK .NET 8. As janelas de detalhamento usam o runtime Microsoft Edge WebView2. O projeto referencia as DLLs locais da Autodesk e compila para .NET Framework 4.8. Para instalações em outras pastas, defina `RevitDir` e `AutoCADDir` antes do build.
+O plugin e o instalador usam a versão definida em `Directory.Build.props`. Para compilar, use Windows x64 com Revit 2023, AutoCAD 2023 e SDK .NET 8. As janelas de detalhamento usam o runtime Microsoft Edge WebView2. O projeto referencia as DLLs locais da Autodesk e compila para .NET Framework 4.8. Para instalações em outras pastas, defina `RevitDir` e `AutoCADDir` antes do build.
 
 ```powershell
 dotnet build TrichesDoc.sln -c Release
