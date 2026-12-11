@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using Autodesk.Revit.DB;
+using Newtonsoft.Json.Linq;
+using TrichesDoc.Core.Config;
+using TrichesDoc.Core.Infra;
+using TrichesDoc.Core.Servicos;
+using TrichesDoc.Revit.Documentacao;
+using UIDocument = Autodesk.Revit.UI.UIDocument;
+
+namespace TrichesDoc.Janelas
+{
+    internal sealed class JanelaResultadoDetalhamento : Window
+    {
+        private const string Titulo = "Prévia do Detalhamento Automático";
+
+        internal static bool Mostrar(IntPtr dono, UIDocument uidoc, ResultadoDetalhamentoPadrao resultado,
+            IReadOnlyList<PendenciaDetalhamento> ignorados)
+        {
+            if (!JanelaWeb.Disponivel())
+                return new JanelaResultadoDetalhamento(dono, uidoc, resultado, ignorados).ShowDialog() == true;
+
+            var linhas = resultado.Pendencias.Concat(ignorados).ToArray();
+            var ids = new HashSet<long>(linhas.Where(linha => linha.Id.HasValue).Select(linha => linha.Id.Value));
+            var dados = new JObject
+            {
+                ["criadas"] = resultado.Criadas.Count,
+                ["pendencias"] = resultado.Pendencias.Count,
+                ["ignorados"] = ignorados.Count,
+                ["avisos"] = new JArray(resultado.Avisos),
+                ["linhas"] = new JArray(linhas.Select(linha => new JObject
+                {
+                    ["id"] = linha.Id?.ToString(CultureInfo.InvariantCulture),
+                    ["motivo"] = linha.Motivo
+                }))
+            };
+            bool aplicar = false;
+            bool fechar = false;
+            bool falhouAoAbrir = false;
+            var roteador = new RoteadorMensagens();
+            roteador.Registrar("descartar", _ => { fechar = true; return ResultadoOperacao.Sucesso(); });
+            roteador.Registrar("aplicar", _ =>
+            {
+                if (resultado.Criadas.Count == 0) return ResultadoOperacao.Falha("A prévia não tem tags para aplicar.");
+                if (!fechar) aplicar = true;
+                fechar = true;
+                return ResultadoOperacao.Sucesso();
+            });
+            roteador.Registrar("localizar", mensagem =>
+            {
+                if (mensagem["id"]?.Type != JTokenType.String ||
+                    !long.TryParse((string)mensagem["id"], NumberStyles.Integer, CultureInfo.InvariantCulture, out long id) ||
+                    !ids.Contains(id))
+                    return ResultadoOperacao.Falha("O elemento não consta nesta prévia.");
+                return Localizar(uidoc, id);
+            });
+            try
+            {
+                JanelaWeb.Modal(dono, Titulo, "detalhamento/previa.html", 700, 480, roteador, dados,
+                    () => fechar, aoFalharAoAbrir: () => falhouAoAbrir = true);
+            }
+            catch (Exception ex)
+            {
+                Log.Erro("Falha ao abrir a prévia no WebView2.", ex);
+                falhouAoAbrir = true;
+            }
+
+            return falhouAoAbrir
+                ? new JanelaResultadoDetalhamento(dono, uidoc, resultado, ignorados).ShowDialog() == true
+                : aplicar;
+        }
+
+        private JanelaResultadoDetalhamento(IntPtr dono, UIDocument uidoc, ResultadoDetalhamentoPadrao resultado,
+            IReadOnlyList<PendenciaDetalhamento> ignorados)
+        {
+            Title = Titulo;
+            FontFamily = FonteDasJanelas.Familia;
+            Width = 770;
+            Height = 480;
+            MinWidth = 610;
+            MinHeight = 360;
+            ShowInTaskbar = false;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            if (dono != IntPtr.Zero) new WindowInteropHelper(this).Owner = dono;
+            var painel = new DockPanel { Margin = new Thickness(18) };
+            var topo = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+            topo.Children.Add(new TextBlock { Text = resultado.Criadas.Count + " tags novas · " + resultado.Pendencias.Count +
+                " pendências · " + ignorados.Count + " ignorados na coleta", FontSize = 17, TextWrapping = TextWrapping.Wrap });
+            foreach (string aviso in resultado.Avisos)
+                topo.Children.Add(new TextBlock { Text = aviso, TextWrapping = TextWrapping.Wrap });
+            DockPanel.SetDock(topo, Dock.Top);
+            painel.Children.Add(topo);
+
+            var botoes = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 10, 0, 0) };
+            var fechar = new Button { Content = resultado.Criadas.Count > 0 ? "Descartar prévia" : "Fechar",
+                IsCancel = true, Padding = new Thickness(12, 6, 12, 6) };
+            botoes.Children.Add(fechar);
+            if (resultado.Criadas.Count > 0)
+            {
+                var aplicar = new Button { Content = "Aplicar tags", Padding = new Thickness(12, 6, 12, 6),
+                    Margin = new Thickness(8, 0, 0, 0) };
+                aplicar.Click += (_, __) => DialogResult = true;
+                botoes.Children.Add(aplicar);
+            }
+            DockPanel.SetDock(botoes, Dock.Bottom);
+            painel.Children.Add(botoes);
+
+            var linhas = new StackPanel();
+            foreach (var linha in resultado.Pendencias.Concat(ignorados))
+            {
+                var linhaPainel = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+                if (linha.Id.HasValue)
+                {
+                    var botao = new Button { Content = "Localizar " + linha.Id.Value.ToString(CultureInfo.InvariantCulture), MinWidth = 90,
+                        Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Top };
+                    botao.Click += (_, __) =>
+                    {
+                        ResultadoOperacao localizacao = Localizar(uidoc, linha.Id.Value);
+                        if (!localizacao.Ok) Dialogos.Aviso(localizacao.Mensagem);
+                    };
+                    DockPanel.SetDock(botao, Dock.Left);
+                    linhaPainel.Children.Add(botao);
+                }
+                linhaPainel.Children.Add(new TextBlock { Text = linha.Motivo, TextWrapping = TextWrapping.Wrap });
+                linhas.Children.Add(linhaPainel);
+            }
+            painel.Children.Add(new ScrollViewer { Content = linhas, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            Content = painel;
+        }
+
+        private static ResultadoOperacao Localizar(UIDocument uidoc, long id)
+        {
+            try
+            {
+                ElementId elemento = DetalhamentoId.DeValor(id);
+                if (uidoc.Document.GetElement(elemento) == null)
+                    return ResultadoOperacao.Falha("O elemento não está mais disponível no modelo.");
+                uidoc.Selection.SetElementIds(new List<ElementId> { elemento });
+                uidoc.ShowElements(elemento);
+                return ResultadoOperacao.Sucesso();
+            }
+            catch (Exception ex) { return ResultadoOperacao.Falha("O Revit não conseguiu localizar o elemento. " + ex.Message); }
+        }
+    }
+}

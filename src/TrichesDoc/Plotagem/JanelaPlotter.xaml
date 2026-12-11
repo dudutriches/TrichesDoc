@@ -1,0 +1,106 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="TrichesDoc · Plotter" Width="910" Height="640" MinWidth="660" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="MinHeight" Value="26"/>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="MinHeight" Value="26"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel LastChildFill="True">
+            <Label Content="_Mostrar" Target="{Binding ElementName=FiltroTipo}"/>
+            <ComboBox x:Name="FiltroTipo" Width="155" Margin="0,0,14,0">
+                <ComboBoxItem Content="Folhas"/>
+                <ComboBoxItem Content="Vistas"/>
+                <ComboBoxItem Content="Folhas e vistas"/>
+                <ComboBoxItem Content="Itens marcados"/>
+            </ComboBox>
+            <Label Content="_Buscar" Target="{Binding ElementName=Busca}"/>
+            <TextBox x:Name="Busca" ToolTip="Buscar pelo número ou nome"/>
+        </DockPanel>
+        <DockPanel Grid.Row="1" Margin="0,9">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="Subir" Content="Mover para cima"/>
+                <Button x:Name="Descer" Content="Mover para baixo" Margin="0"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="Marcar" Content="Marcar visíveis"/>
+                <Button x:Name="Desmarcar" Content="Desmarcar visíveis"/>
+            </StackPanel>
+        </DockPanel>
+        <DataGrid x:Name="Tabela" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False"
+                  CanUserDeleteRows="False" CanUserReorderColumns="False" CanUserSortColumns="False"
+                  SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E2E6EA" RowHeight="29"
+                  AlternatingRowBackground="#F4F6F7" RowHeaderWidth="0">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Gerar" Width="54">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox HorizontalAlignment="Center" IsChecked="{Binding Marcado, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      AutomationProperties.Name="{Binding Item.Nome}"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Tipo" Width="68" Binding="{Binding Item.Tipo}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Número" Width="90" Binding="{Binding Item.Numero}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Nome no projeto" Width="*" Binding="{Binding Item.Nome}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Nome do arquivo (sem extensão)" Width="1.3*"
+                                    Binding="{Binding Item.Arquivo, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+            </DataGrid.Columns>
+        </DataGrid>
+        <TextBlock x:Name="Contagem" Grid.Row="3" Margin="0,6,0,10"/>
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <CheckBox x:Name="Pdf" Content="PDF" IsChecked="True" Margin="0,0,18,0"/>
+            <CheckBox x:Name="Combinar" Grid.Column="1" Content="Combinar em um PDF" Margin="0,0,16,0"/>
+            <Label x:Name="RotuloNomePdf" Grid.Column="2" Content="Nome do PDF" Target="{Binding ElementName=NomePdf}"/>
+            <TextBox x:Name="NomePdf" Grid.Column="3" ToolTip="Nome do arquivo combinado, sem extensão" Margin="0,2"/>
+            <CheckBox x:Name="Dwg" Grid.Row="1" Content="DWG"/>
+            <CheckBox x:Name="Mesclar" Grid.Row="1" Grid.Column="1" Content="Mesclar vistas no DWG" IsChecked="True" Margin="0,0,16,0"/>
+            <Label x:Name="RotuloConfiguracao" Grid.Row="1" Grid.Column="2" Content="Configuração DWG" Target="{Binding ElementName=Configuracao}"/>
+            <ComboBox x:Name="Configuracao" Grid.Row="1" Grid.Column="3" Margin="0,2"/>
+            <Label Grid.Row="2" Content="_Pasta" Target="{Binding ElementName=Pasta}" Margin="0,5,0,0"/>
+            <DockPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,5,0,0">
+                <Button x:Name="Procurar" DockPanel.Dock="Right" Content="Procurar…" Margin="6,0,0,0"/>
+                <TextBox x:Name="Pasta"/>
+            </DockPanel>
+        </Grid>
+        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button x:Name="Cancelar" Content="Cancelar" IsCancel="True" MinWidth="90"/>
+            <Button x:Name="Exportar" Content="Exportar" IsDefault="True" MinWidth="100" Margin="0"/>
+        </StackPanel>
+    </Grid>
+</Window>

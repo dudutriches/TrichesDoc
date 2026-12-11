@@ -1,0 +1,62 @@
+/* Cabeçalho, conteúdo rolável e rodapé das janelas de configuração e prévia. */
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 12px 0 18px;
+  flex: none;
+}
+.cabecalho-titulo { margin: 0; font-size: 16px; font-weight: 600; }
+.cabecalho-acoes { display: flex; gap: 4px; }
+.conteudo { flex: 1; min-height: 0; padding: 4px 18px 6px; overflow-y: auto; }
+.selecao { max-width: 100%; }
+
+.itens { list-style: none; margin: 0; padding: 0; user-select: text; }
+.itens li { padding: 5px 0; overflow-wrap: anywhere; }
+.itens li + li { border-top: 1px solid var(--borda); }
+
+.tabela-rolagem { overflow: auto; max-width: 100%; border: 1px solid var(--borda); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; user-select: text; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+th { font-weight: 600; background: var(--lateral); overflow-wrap: normal; }
+tbody tr:last-child td { border-bottom: 0; }
+
+.rodape {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--borda);
+  background: var(--lateral);
+  flex: none;
+}
+.rodape-textos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rodape .versao { flex: none; text-align: left; }
+.rodape-log { color: var(--texto-secundario); font-size: 11px; overflow-wrap: anywhere; user-select: text; }
+
+/* Conferência antes da geração: nomes em destaque, origem ao lado e ações sempre visíveis. */
+.selecao-introducao { margin: 4px 0 16px; }
+.selecao-grupo { margin: 0 0 16px; }
+.selecao-titulo { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.selecao-contagem { color: var(--texto-secundario); font-size: 12px; font-weight: 400; }
+.confirmacao-selecao table { table-layout: fixed; }
+.confirmacao-selecao th:first-child { width: 25%; }
+.confirmacao-selecao th:nth-child(2) { width: 28%; }
+.selecao-identidade { display: block; margin-top: 2px; color: var(--texto-secundario); font-size: 11px; font-weight: 400; }
+.selecao-tipos { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 4px 0 12px; padding-top: 12px; border-top: 1px solid var(--borda); }
+.selecao-tipos dt { font-weight: 600; }
+.selecao-tipos dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+.selecao-ajuda { margin: 8px 0 12px; color: var(--texto-secundario); font-size: 12px; }
+.confirmacao-selecao .rodape .botao { flex-shrink: 0; }
+@media (max-width: 480px) {
+  .confirmacao-selecao .rodape { flex-wrap: wrap; gap: 8px; }
+  .confirmacao-selecao .rodape-textos { flex-basis: 100%; }
+}

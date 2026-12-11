@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using TrichesDoc.Plotagem;
+using Xunit;
+
+namespace TrichesDoc.Core.Tests
+{
+    public sealed class ArquivosPlotagemTests : IDisposable
+    {
+        private readonly string pasta = Directory.CreateDirectory(Path.Combine(
+            Path.GetTempPath(), "plotter-" + Guid.NewGuid().ToString("N"))).FullName;
+
+        public void Dispose() => Directory.Delete(pasta, true);
+
+        [Theory]
+        [InlineData("Térreo/B", "Térreo_B")]
+        [InlineData("CON.txt", "_CON.txt")]
+        [InlineData(" prancha. ", "prancha")]
+        [InlineData("..", "Sem nome")]
+        public void SugereNomeValido(string entrada, string esperado) =>
+            Assert.Equal(esperado, ArquivosPlotagem.NomeSeguro(entrada));
+
+        [Fact]
+        public void FalhaParcialDescartaSomenteATentativa()
+        {
+            Assert.Throws<IOException>(() => ArquivosPlotagem.Exportar(pasta, "A1", ".pdf", temp =>
+            {
+                File.WriteAllText(Path.Combine(temp, "A1.pdf"), "incompleto");
+                return false;
+            }));
+            Assert.Empty(Directory.GetFileSystemEntries(pasta));
+        }
+
+        [Fact]
+        public void RepeticaoPreservaArquivoExistente()
+        {
+            string Criar(string texto) => ArquivosPlotagem.Exportar(pasta, "Térreo", ".pdf", temp =>
+            {
+                File.WriteAllText(Path.Combine(temp, "Térreo.pdf"), texto);
+                return true;
+            });
+            Assert.Equal("Térreo.pdf", Criar("primeiro"));
+            Assert.Throws<IOException>(() => Criar("segundo"));
+            Assert.Equal("primeiro", File.ReadAllText(Path.Combine(pasta, "Térreo.pdf")));
+        }
+
+        [Fact]
+        public void ExportacaoDwgPreservaArquivosReferenciados()
+        {
+            string resultado = ArquivosPlotagem.Exportar(pasta, "A1", ".dwg", temp =>
+            {
+                File.WriteAllText(Path.Combine(temp, "A1.dwg"), "folha");
+                File.WriteAllText(Path.Combine(temp, "A1-planta.dwg"), "xref");
+                return true;
+            });
+            Assert.Equal(Path.Combine("A1", "A1.dwg"), resultado);
+            Assert.True(File.Exists(Path.Combine(pasta, "A1", "A1-planta.dwg")));
+        }
+
+        [Fact]
+        public void PdfCombinadoAceitaNomesRepetidosAteHabilitarDwg()
+        {
+            var pedido = new PedidoPlotagem
+            {
+                Pasta = pasta, Pdf = true, CombinarPdf = true, NomePdf = "Conjunto",
+                Itens = new List<ItemPlotagem>
+                {
+                    new ItemPlotagem { Arquivo = "Folha" }, new ItemPlotagem { Arquivo = "FOLHA" }
+                }
+            };
+            pedido.Validar();
+            pedido.Dwg = true;
+            Assert.Throws<ArgumentException>(() => pedido.Validar());
+        }
+    }
+}

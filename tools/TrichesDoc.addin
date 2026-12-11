@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>TrichesDoc</Name>
+    <Assembly>TrichesDoc\TrichesDoc.dll</Assembly>
+    <AddInId>4D38CF44-3A9B-4276-A056-154BA8315F16</AddInId>
+    <FullClassName>TrichesDoc.App</FullClassName>
+    <VendorId>TRICHES</VendorId>
+    <VendorDescription>Triches Engenharia</VendorDescription>
+  </AddIn>
+</RevitAddIns>

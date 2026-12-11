@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prévia do Detalhamento Automático</title>
+  <link rel="stylesheet" href="../comum/tema.css">
+  <link rel="stylesheet" href="../comum/janela.css">
+</head>
+<body>
+  <div class="faixa-topo"></div>
+  <header class="cabecalho">
+    <h1 class="cabecalho-titulo">Prévia do Detalhamento Automático</h1>
+    <div class="cabecalho-acoes">
+      <button type="button" id="btn-tema" class="botao-icone" aria-label="Alternar tema" disabled></button>
+      <button type="button" id="btn-fechar" class="botao-icone" aria-label="Fechar" title="Fechar"></button>
+    </div>
+  </header>
+  <main class="conteudo">
+    <p id="resumo" class="cartao" aria-live="polite" hidden></p>
+    <p id="erro" class="aviso aviso-erro" role="alert" hidden></p>
+    <section id="bloco-avisos" class="cartao" hidden>
+      <h2 class="cartao-titulo">Avisos</h2>
+      <div id="avisos"></div>
+    </section>
+    <section id="bloco-linhas" class="cartao" hidden>
+      <h2 class="cartao-titulo">Pendências e itens ignorados</h2>
+      <div class="tabela-rolagem">
+        <table>
+          <thead>
+            <tr><th scope="col">Elemento</th><th scope="col">Motivo</th><th scope="col">Ação</th></tr>
+          </thead>
+          <tbody id="linhas"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer class="rodape">
+    <div class="rodape-textos"><span id="versao" class="versao"></span></div>
+    <button type="button" id="btn-descartar" class="botao botao-secundario">Fechar</button>
+    <button type="button" id="btn-aplicar" class="botao botao-primario" hidden>Aplicar tags</button>
+  </footer>
+  <script type="module">
+    import { iniciar } from './previa.mjs';
+    iniciar();
+  </script>
+</body>
+</html>

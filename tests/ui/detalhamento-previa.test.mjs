@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { disparar, encontrarTodos, instalarDomFalso, montarIdsDoHtml, porTag } from './dom-falso.mjs';
+import { despachar } from '../../src/TrichesDoc/ui/comum/ponte.mjs';
+import { iniciar } from '../../src/TrichesDoc/ui/detalhamento/previa.mjs';
+
+const html = readFileSync(new URL('../../src/TrichesDoc/ui/detalhamento/previa.html', import.meta.url), 'utf8');
+const documento = instalarDomFalso();
+montarIdsDoHtml(documento, html);
+const enviados = [];
+globalThis.chrome = { webview: { postMessage: m => enviados.push(m), addEventListener: () => {} } };
+const $ = id => documento.getElementById(id);
+const clicar = id => disparar($(id), 'click');
+const idLongo = '9007199254740993';
+
+function carregar(alteracoes = {}) {
+  despachar({
+    tipo: 'carregar',
+    dados: {
+      criadas: 1, pendencias: 1, ignorados: 1, avisos: ['Calibração indisponível.'],
+      linhas: [{ id: idLongo, motivo: 'A chamada cruzaria a tubulação.' }, { id: null, motivo: 'Veja a faixa da vista.' }],
+      preferencias: { IsDarkTheme: false }, versao: 'TrichesDoc 1.5.3',
+      ...alteracoes,
+    },
+  });
+}
+
+test('prévia mostra as ações certas e envia decisões distintas ao Revit', () => {
+  iniciar();
+  assert.deepEqual(enviados, [{ cmd: 'pronto' }]);
+  carregar();
+
+  assert.equal($('resumo').textContent, '1 tag nova · 1 pendência · 1 ignorado na coleta');
+  assert.equal($('versao').textContent, 'TrichesDoc 1.5.3');
+  assert.equal(documento.documentElement.getAttribute('data-tema'), 'claro');
+  assert.equal($('bloco-avisos').hidden, false);
+  assert.equal($('btn-descartar').textContent, 'Descartar prévia');
+
+  const linhas = encontrarTodos($('linhas'), porTag('tr'));
+  assert.equal(linhas[0].children[0].textContent, idLongo);
+  const botoes = encontrarTodos($('linhas'), porTag('button'));
+  assert.equal(botoes.length, 1, 'uma ocorrência sem elemento não tem alvo para localizar');
+  assert.equal(botoes[0].textContent, 'Localizar');
+  disparar(botoes[0], 'click');
+  assert.deepEqual(enviados.at(-1), { cmd: 'localizar', id: idLongo });
+  despachar({ tipo: 'resultado', cmd: 'localizar', ok: false, mensagem: 'Elemento indisponível.' });
+  assert.equal($('erro').textContent, 'Elemento indisponível.');
+  assert.equal($('erro').hidden, false);
+
+  clicar('btn-aplicar');
+  clicar('btn-descartar');
+  assert.deepEqual(enviados.slice(1), [{ cmd: 'localizar', id: idLongo }, { cmd: 'aplicar' }]);
+  despachar({ tipo: 'resultado', cmd: 'aplicar', ok: false, mensagem: 'Prévia vazia.' });
+  clicar('btn-descartar');
+  assert.deepEqual(enviados.at(-1), { cmd: 'descartar' });
+  despachar({ tipo: 'resultado', cmd: 'descartar', ok: false, mensagem: 'Não foi possível fechar.' });
+
+  carregar({ criadas: 0, pendencias: 0, ignorados: 0, avisos: [], linhas: [] });
+  assert.equal($('btn-aplicar').hidden, true);
+  assert.equal($('btn-descartar').textContent, 'Fechar');
+  assert.equal($('bloco-linhas').hidden, true);
+  assert.equal($('bloco-avisos').hidden, true);
+  const antes = enviados.length;
+  clicar('btn-aplicar');
+  disparar(documento, 'keydown', { key: 'Enter' });
+  assert.equal(enviados.length, antes, 'Enter fora de um controle não confirma');
+  disparar(documento, 'keydown', { key: 'Escape' });
+  assert.deepEqual(enviados.at(-1), { cmd: 'descartar' });
+});

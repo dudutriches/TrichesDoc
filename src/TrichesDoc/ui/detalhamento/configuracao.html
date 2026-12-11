@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detalhamento Automático</title>
+  <link rel="stylesheet" href="../comum/tema.css">
+  <link rel="stylesheet" href="../comum/janela.css">
+  <link rel="stylesheet" href="configuracao.css">
+</head>
+<body>
+  <div class="faixa-topo"></div>
+  <header class="cabecalho">
+    <h1 class="cabecalho-titulo">Detalhamento Automático</h1>
+    <div class="cabecalho-acoes">
+      <button type="button" id="btn-tema" class="botao-icone" aria-label="Alternar tema" disabled></button>
+      <button type="button" id="btn-fechar" class="botao-icone" aria-label="Cancelar" title="Cancelar"></button>
+    </div>
+  </header>
+  <main id="conteudo" class="conteudo" aria-busy="true">
+    <section id="etapa-disciplina" class="cartao escolha-disciplina" aria-labelledby="titulo-disciplina" hidden>
+      <h2 id="titulo-disciplina">Qual detalhamento você quer fazer?</h2>
+      <div class="opcoes-disciplina">
+        <button type="button" id="btn-ppci" class="botao botao-secundario" disabled>PPCI</button>
+        <button type="button" id="btn-hidrossanitario" class="botao botao-secundario" disabled>Hidrossanitário</button>
+      </div>
+    </section>
+    <div id="etapa-configuracao" hidden>
+      <section class="cartao" aria-labelledby="vista">
+        <h2 id="vista" class="cartao-titulo">Planta ativa</h2>
+        <div class="filtros">
+          <label class="campo">
+            <span class="rotulo">Escopo</span>
+            <select id="escopo" class="selecao" disabled></select>
+          </label>
+          <label class="campo">
+            <span class="rotulo">Identificar</span>
+            <select id="modo" class="selecao" disabled>
+              <option value="both">Prumadas e tubulações</option>
+              <option value="riser">Somente prumadas</option>
+              <option value="pipe">Somente trechos</option>
+            </select>
+          </label>
+        </div>
+        <p id="resumo" class="resumo-coleta" aria-live="polite" hidden></p>
+        <div id="aviso-coleta" hidden></div>
+      </section>
+      <section class="cartao" aria-labelledby="titulo-ajustes">
+        <h2 id="titulo-ajustes" class="cartao-titulo">Ajustes da prévia</h2>
+        <div class="ajustes">
+          <label class="campo campo-numero">
+            <span class="rotulo">Afastamento no papel</span>
+            <span class="numero-caixa">
+              <input id="afastamento" class="numero-entrada" type="text" inputmode="decimal" value="2,0" autocomplete="off" disabled>
+              <span class="unidade">mm</span>
+            </span>
+          </label>
+          <label class="campo campo-numero">
+            <span class="rotulo">Folga no papel</span>
+            <span class="numero-caixa">
+              <input id="folga" class="numero-entrada" type="text" inputmode="decimal" value="1,0" autocomplete="off" disabled>
+              <span class="unidade">mm</span>
+            </span>
+          </label>
+          <label class="campo campo-numero">
+            <span class="rotulo">Máximo de tags</span>
+            <span class="numero-caixa">
+              <input id="limite" class="numero-entrada" type="text" inputmode="numeric" value="100" autocomplete="off" disabled>
+            </span>
+          </label>
+        </div>
+      </section>
+      <section id="bloco-grupos" class="cartao" aria-labelledby="titulo-grupos" hidden>
+        <h2 id="titulo-grupos" class="cartao-titulo">Tipos de identificador</h2>
+        <div id="grupos" class="grupos"></div>
+      </section>
+    </div>
+  </main>
+  <footer class="rodape rodape-configuracao">
+    <p id="erro" class="aviso aviso-erro" role="alert" hidden></p>
+    <div class="rodape-textos">
+      <span id="versao" class="versao"></span>
+      <span id="status" class="status-configuracao" role="status" hidden></span>
+    </div>
+    <button type="button" id="btn-voltar" class="botao botao-secundario" hidden disabled>Voltar</button>
+    <button type="button" id="btn-cancelar" class="botao botao-secundario">Cancelar</button>
+    <button type="button" id="btn-calcular" class="botao botao-primario" hidden disabled>Calcular prévia</button>
+  </footer>
+  <script type="module">
+    import { iniciar } from './configuracao.mjs';
+    iniciar();
+  </script>
+</body>
+</html>
