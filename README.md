@@ -8,10 +8,12 @@ Em uma planta editável, abra **TrichesDoc → Detalhamento → Detalhar Automá
 
 ## Gerar PDFs e DWGs
 
-1. Abra **TrichesDoc → Exportação → Plotter**. Marque as folhas ou vistas imprimíveis pelo nome ou número. Use **Itens marcados** para conferir a seleção completa.
-2. Edite os nomes de saída na grade. Para PDF, escolha arquivos individuais ou **Combinar em um PDF**. Use **Mover para cima** e **Mover para baixo** para definir a ordem das páginas.
-3. Para DWG, escolha o padrão do Revit ou uma configuração de exportação do projeto. A opção **Mesclar vistas no DWG** controla a exportação das vistas da folha como referências externas.
-4. Escolha a pasta e clique em **Exportar**. O resumo lista as saídas e as falhas. Se já existir um destino com o mesmo nome, o Plotter preserva o arquivo existente e informa o conflito. Quando o Revit produz arquivos auxiliares para um DWG, o conjunto fica em uma subpasta com o nome escolhido.
+Abra **TrichesDoc → Exportação → Plotter**. A janela permite voltar a qualquer etapa e mantém as escolhas feitas.
+
+1. **Formatos.** Escolha PDF, DWG ou ambos. Para PDF, escolha arquivos individuais ou um PDF combinado. Para DWG, escolha a configuração do projeto e se deseja mesclar as vistas no desenho.
+2. **Conteúdo.** Busque pelo nome ou número e marque as folhas e vistas. O filtro **Itens marcados** reúne a seleção completa.
+3. **Nomenclatura.** Revise os nomes dos arquivos selecionados. Se escolheu combinar o PDF, informe também o nome do arquivo combinado.
+4. **Exportação.** Escolha a pasta, confira a fila e use as setas para ordenar as páginas. Clique em **Exportar**. O resumo lista as saídas e as falhas. Se o destino já existir, o Plotter preserva o arquivo existente e informa o conflito. Quando o Revit produz arquivos auxiliares para um DWG, o conjunto fica em uma subpasta com o nome escolhido.
 
 ### Imagens da prancha e do selo
 

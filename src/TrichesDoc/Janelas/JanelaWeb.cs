@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
@@ -10,7 +9,6 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using TrichesDoc.Core.Infra;
 using TrichesDoc.Core.Config;
-using Microsoft.Win32;
 using TrichesDoc.Core.Servicos;
 
 namespace TrichesDoc.Janelas
@@ -24,13 +22,6 @@ namespace TrichesDoc.Janelas
     {
         public const string Host = "trichesdoc.local";
         private const string Origem = "https://" + Host + "/";
-
-        // Atributos do DWM para a barra de título (Windows 10 20H1 ou mais novo; cores só no Windows 11).
-        private const int DwmwaModoEscuro = 20;
-        private const int DwmwaCorBorda = 34;
-        private const int DwmwaCorLegenda = 35;
-        private const int DwmwaCorTexto = 36;
-        private const int DwmCorPadrao = unchecked((int)0xFFFFFFFF);
 
         private static bool _loaderPreparado;
 
@@ -102,8 +93,7 @@ namespace TrichesDoc.Janelas
         internal static void Modal(IntPtr dono, string titulo, string pagina, double largura, double altura,
             RoteadorMensagens roteador, JObject dados, Func<bool> deveFechar, Action aoFalharAoAbrir)
         {
-            const string chave = @"HKEY_CURRENT_USER\Software\Triches Engenharia\TrichesDoc";
-            dados["preferencias"] = new JObject { ["IsDarkTheme"] = !Equals(Registry.GetValue(chave, "TemaEscuro", 1), 0) };
+            dados["preferencias"] = new JObject { ["IsDarkTheme"] = TemaDasJanelas.Escuro };
             dados["versao"] = "TrichesDoc " + typeof(JanelaWeb).Assembly.GetName().Version.ToString(3);
             var janela = new JanelaWeb(titulo, pagina, largura, altura, roteador,
                 new JObject { ["tipo"] = "carregar", ["dados"] = dados })
@@ -117,7 +107,7 @@ namespace TrichesDoc.Janelas
                 if (mensagem["escuro"]?.Type != JTokenType.Boolean)
                     return ResultadoOperacao.Falha("Escolha um tema válido.");
                 bool escuro = (bool)mensagem["escuro"];
-                Registry.SetValue(chave, "TemaEscuro", escuro ? 1 : 0, RegistryValueKind.DWord);
+                TemaDasJanelas.Escuro = escuro;
                 janela.AplicarTemaBarra(escuro);
                 return ResultadoOperacao.Sucesso();
             });
@@ -129,12 +119,7 @@ namespace TrichesDoc.Janelas
         public void AplicarTemaBarra(bool escuro)
         {
             Background = Pincel(escuro);
-            IntPtr hwnd = new WindowInteropHelper(this).Handle;
-            if (hwnd == IntPtr.Zero) return;
-            DefinirAtributo(hwnd, DwmwaModoEscuro, escuro ? 1 : 0);
-            DefinirAtributo(hwnd, DwmwaCorBorda, escuro ? 0x002A2A2A : DwmCorPadrao);
-            DefinirAtributo(hwnd, DwmwaCorLegenda, escuro ? 0x00141414 : DwmCorPadrao);
-            DefinirAtributo(hwnd, DwmwaCorTexto, escuro ? 0x00E6E6E6 : DwmCorPadrao);
+            TemaDasJanelas.AplicarNaBarra(this, escuro);
         }
 
         private async void AoCarregar(object sender, RoutedEventArgs e)
@@ -299,13 +284,5 @@ namespace TrichesDoc.Janelas
         private static SolidColorBrush Pincel(bool escuro) =>
             new SolidColorBrush(escuro ? Color.FromRgb(0x14, 0x14, 0x14) : Colors.White);
 
-        private static void DefinirAtributo(IntPtr hwnd, int atributo, int valor)
-        {
-            // Em versões do Windows sem o atributo, o DWM devolve erro e nada muda: o retorno é ignorado de propósito.
-            DwmSetWindowAttribute(hwnd, atributo, ref valor, sizeof(int));
-        }
-
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int atributo, ref int valor, int tamanho);
     }
 }

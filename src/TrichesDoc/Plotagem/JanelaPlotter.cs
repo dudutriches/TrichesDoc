@@ -5,11 +5,16 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Interop;
 using System.Windows.Markup;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using TrichesDoc.Core.Infra;
+using TrichesDoc.Janelas;
 using Forms = System.Windows.Forms;
 
 namespace TrichesDoc.Plotagem
@@ -18,10 +23,14 @@ namespace TrichesDoc.Plotagem
     {
         private readonly Window _janela;
         private readonly DataGrid _tabela;
+        private readonly DataGrid _nomes;
+        private readonly DataGrid _fila;
+        private readonly TabControl _etapas;
         private readonly ComboBox _filtro;
         private readonly TextBox _busca;
         private readonly ObservableCollection<Linha> _linhas;
         private readonly ICollectionView _visiveis;
+        private readonly ListCollectionView _marcados;
         private readonly string[] _configuracoesDwg;
         private PedidoPlotagem _pedido;
         private bool _alterandoVisiveis;
@@ -45,8 +54,31 @@ namespace TrichesDoc.Plotagem
                 _janela = (Window)XamlReader.Load(recurso);
             }
 
+            _janela.FontFamily = FonteDasJanelas.Familia;
+            _janela.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            var area = SystemParameters.WorkArea;
+            _janela.MinWidth = Math.Min(_janela.MinWidth, area.Width);
+            _janela.MinHeight = Math.Min(_janela.MinHeight, area.Height);
+            _janela.Width = Math.Min(_janela.Width, area.Width);
+            _janela.Height = Math.Min(_janela.Height, area.Height);
+            Controle<Image>("IconePlotter").Source = new BitmapImage(
+                new Uri(Path.Combine(Caminhos.PastaVersao, "Icons", "plotter_32.png")));
+            Controle<TextBlock>("Projeto").Text = nomeProjeto;
+            var alternarTema = Controle<ToggleButton>("AlternarTema");
+            AplicarTema(TemaDasJanelas.Escuro);
+            _janela.SourceInitialized += (s, e) => TemaDasJanelas.AplicarNaBarra(_janela, alternarTema.IsChecked == true);
+            alternarTema.Click += (s, e) =>
+            {
+                bool escuro = alternarTema.IsChecked == true;
+                AplicarTema(escuro);
+                TemaDasJanelas.Escuro = escuro;
+            };
+
             _configuracoesDwg = configuracoesDwg ?? Array.Empty<string>();
             _tabela = Controle<DataGrid>("Tabela");
+            _nomes = Controle<DataGrid>("Nomenclatura");
+            _fila = Controle<DataGrid>("Fila");
+            _etapas = Controle<TabControl>("Etapas");
             _filtro = Controle<ComboBox>("FiltroTipo");
             _busca = Controle<TextBox>("Busca");
             bool temFolhas = itens.Any(i => i.Tipo == "Folha");
@@ -59,6 +91,9 @@ namespace TrichesDoc.Plotagem
             _visiveis = CollectionViewSource.GetDefaultView(_linhas);
             _visiveis.Filter = ExibirLinha;
             _tabela.ItemsSource = _visiveis;
+            _marcados = new ListCollectionView(_linhas) { Filter = item => ((Linha)item).Marcado };
+            _nomes.ItemsSource = _marcados;
+            _fila.ItemsSource = _marcados;
 
             var configuracao = Controle<ComboBox>("Configuracao");
             configuracao.Items.Add("Padrão do Revit");
@@ -70,7 +105,15 @@ namespace TrichesDoc.Plotagem
 
             _filtro.SelectionChanged += (s, e) => AtualizarFiltro();
             _busca.TextChanged += (s, e) => AtualizarFiltro();
-            _tabela.SelectionChanged += (s, e) => AtualizarOrdem();
+            _fila.SelectionChanged += (s, e) => AtualizarOrdem();
+            _etapas.SelectionChanged += (s, e) =>
+            {
+                if (e.OriginalSource != _etapas) return;
+                EncerrarEdicao();
+                AtualizarContagem();
+            };
+            Controle<Button>("Anterior").Click += (s, e) => _etapas.SelectedIndex--;
+            Controle<Button>("Avancar").Click += (s, e) => _etapas.SelectedIndex++;
             Controle<Button>("Subir").Click += (s, e) => Mover(-1);
             Controle<Button>("Descer").Click += (s, e) => Mover(1);
             Controle<Button>("Marcar").Click += (s, e) => MarcarVisiveis(true);
@@ -85,6 +128,22 @@ namespace TrichesDoc.Plotagem
 
         private T Controle<T>(string nome) where T : FrameworkElement =>
             (T)_janela.FindName(nome);
+
+        private void AplicarTema(bool escuro)
+        {
+            var recursos = _janela.Resources;
+            var paleta = (ResourceDictionary)recursos[escuro ? "PaletaEscura" : "PaletaClara"];
+            var anterior = (ResourceDictionary)recursos[escuro ? "PaletaClara" : "PaletaEscura"];
+            recursos.MergedDictionaries.Remove(anterior);
+            if (!recursos.MergedDictionaries.Contains(paleta))
+                recursos.MergedDictionaries.Add(paleta);
+            var botao = Controle<ToggleButton>("AlternarTema");
+            botao.IsChecked = escuro;
+            string acao = escuro ? "Ativar tema claro" : "Ativar tema escuro";
+            botao.ToolTip = acao;
+            AutomationProperties.SetName(botao, acao);
+            TemaDasJanelas.AplicarNaBarra(_janela, escuro);
+        }
 
         private bool Marcado(string nome) => Controle<CheckBox>(nome).IsChecked == true;
 
@@ -107,6 +166,8 @@ namespace TrichesDoc.Plotagem
         {
             _tabela.CommitEdit(DataGridEditingUnit.Cell, true);
             _tabela.CommitEdit(DataGridEditingUnit.Row, true);
+            _nomes.CommitEdit(DataGridEditingUnit.Cell, true);
+            _nomes.CommitEdit(DataGridEditingUnit.Row, true);
         }
 
         private void AtualizarFiltro()
@@ -119,16 +180,23 @@ namespace TrichesDoc.Plotagem
 
         private void AtualizarContagem()
         {
-            int total = _linhas.Count(l => l.Marcado);
+            int total = _marcados.Count;
+            var contagem = Controle<TextBlock>("Contagem");
+            string resumo = total == 1 ? "1 item marcado" : $"{total} itens marcados";
+            if (_etapas.SelectedIndex != 1)
+            {
+                contagem.Text = resumo;
+                return;
+            }
             int ocultos = total - _visiveis.Cast<Linha>().Count(l => l.Marcado);
             string sufixo = ocultos == 0 ? "" : $" ({ocultos} fora do filtro)";
-            Controle<TextBlock>("Contagem").Text =
-                $"{total} marcados para exportação{sufixo} · {_tabela.Items.Count} em exibição";
+            contagem.Text = $"{resumo}{sufixo} · {_tabela.Items.Count} em exibição";
         }
 
         private void AoMarcar(object sender, PropertyChangedEventArgs e)
         {
-            if (_alterandoVisiveis) return;
+            if (_alterandoVisiveis || e.PropertyName != nameof(Linha.Marcado)) return;
+            _marcados.Refresh();
             if (_filtro.SelectedIndex == 3)
                 _janela.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(AtualizarFiltro));
             else
@@ -147,27 +215,28 @@ namespace TrichesDoc.Plotagem
             {
                 _alterandoVisiveis = false;
             }
+            _marcados.Refresh();
             AtualizarFiltro();
         }
 
         private void AtualizarOrdem()
         {
-            int indice = _tabela.SelectedIndex;
+            int indice = _fila.SelectedIndex;
             Controle<Button>("Subir").IsEnabled = indice > 0;
-            Controle<Button>("Descer").IsEnabled = indice >= 0 && indice + 1 < _tabela.Items.Count;
+            Controle<Button>("Descer").IsEnabled = indice >= 0 && indice + 1 < _fila.Items.Count;
         }
 
         private void Mover(int passo)
         {
             EncerrarEdicao();
-            var atual = _tabela.SelectedItem as Linha;
-            int destino = _tabela.SelectedIndex + passo;
-            if (atual == null || destino < 0 || destino >= _tabela.Items.Count) return;
+            var atual = _fila.SelectedItem as Linha;
+            int destino = _fila.SelectedIndex + passo;
+            if (atual == null || destino < 0 || destino >= _fila.Items.Count) return;
 
-            var vizinha = (Linha)_tabela.Items[destino];
+            var vizinha = (Linha)_fila.Items[destino];
             _linhas.Move(_linhas.IndexOf(atual), _linhas.IndexOf(vizinha));
-            _tabela.SelectedItem = atual;
-            _tabela.ScrollIntoView(atual);
+            _fila.SelectedItem = atual;
+            _fila.ScrollIntoView(atual);
             AtualizarOrdem();
         }
 
@@ -182,6 +251,10 @@ namespace TrichesDoc.Plotagem
             Controle<ComboBox>("Configuracao").IsEnabled = dwg;
             Controle<Label>("RotuloConfiguracao").IsEnabled = dwg;
             Controle<Button>("Exportar").IsEnabled = pdf || dwg;
+            string tipoPdf = Marcado("Combinar") ? "PDF combinado" : "PDF individual";
+            Controle<TextBlock>("FormatosFila").Text = pdf
+                ? (dwg ? tipoPdf + " + DWG" : tipoPdf)
+                : (dwg ? "DWG" : "Nenhum formato selecionado");
         }
 
         private void EscolherPasta()
@@ -236,6 +309,16 @@ namespace TrichesDoc.Plotagem
             }
 
             public ItemPlotagem Item { get; }
+            public string Arquivo
+            {
+                get => Item.Arquivo;
+                set
+                {
+                    if (Item.Arquivo == value) return;
+                    Item.Arquivo = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Arquivo)));
+                }
+            }
             public bool Marcado
             {
                 get => _marcado;
