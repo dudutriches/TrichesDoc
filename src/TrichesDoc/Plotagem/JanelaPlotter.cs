@@ -96,13 +96,16 @@ namespace TrichesDoc.Plotagem
             _fila.ItemsSource = _marcados;
 
             var configuracao = Controle<ComboBox>("Configuracao");
-            configuracao.Items.Add("Padrão do Revit");
+            const string padraoRevit = "Padrão do Revit";
+            configuracao.Items.Add(padraoRevit);
             foreach (string nome in _configuracoesDwg)
                 configuracao.Items.Add(nome);
-            configuracao.SelectedIndex = 0;
+            configuracao.SelectedItem = _configuracoesDwg.FirstOrDefault(nome =>
+                string.Equals(nome, "Padrão UnMEP", StringComparison.OrdinalIgnoreCase)) ?? padraoRevit;
             Controle<TextBox>("NomePdf").Text = ArquivosPlotagem.NomeSeguro(
                 string.IsNullOrWhiteSpace(nomeProjeto) ? "Pranchas" : nomeProjeto);
 
+            Controle<TextBox>("PadraoPranchas").TextChanged += (s, e) => AtualizarNomesDasPranchas();
             _filtro.SelectionChanged += (s, e) => AtualizarFiltro();
             _busca.TextChanged += (s, e) => AtualizarFiltro();
             _fila.SelectionChanged += (s, e) => AtualizarOrdem();
@@ -226,6 +229,20 @@ namespace TrichesDoc.Plotagem
             Controle<Button>("Descer").IsEnabled = indice >= 0 && indice + 1 < _fila.Items.Count;
         }
 
+        private void AtualizarNomesDasPranchas()
+        {
+            string padrao = Controle<TextBox>("PadraoPranchas").Text;
+            string erro = PadraoNomePrancha.Validar(padrao);
+            var aviso = Controle<TextBlock>("ErroPadraoPranchas");
+            aviso.Text = erro;
+            aviso.Visibility = erro == null ? Visibility.Collapsed : Visibility.Visible;
+            if (erro != null) return;
+
+            bool usarPadrao = !string.IsNullOrWhiteSpace(padrao);
+            foreach (var linha in _linhas.Where(l => l.Item.Tipo == "Folha"))
+                linha.AplicarPadrao(usarPadrao ? PadraoNomePrancha.Formatar(padrao, linha.Item) : null);
+        }
+
         private void Mover(int passo)
         {
             EncerrarEdicao();
@@ -286,6 +303,14 @@ namespace TrichesDoc.Plotagem
                 Pasta = Controle<TextBox>("Pasta").Text.Trim(),
                 NomePdf = Controle<TextBox>("NomePdf").Text.Trim()
             };
+            var campoPadrao = Controle<TextBox>("PadraoPranchas");
+            if ((pedido.Dwg || (pedido.Pdf && !pedido.CombinarPdf)) && pedido.Itens.Any(i => i.Tipo == "Folha") &&
+                PadraoNomePrancha.Validar(campoPadrao.Text) != null)
+            {
+                _etapas.SelectedIndex = 2;
+                campoPadrao.Focus();
+                return;
+            }
             try
             {
                 pedido.Validar();
@@ -302,6 +327,7 @@ namespace TrichesDoc.Plotagem
         private sealed class Linha : INotifyPropertyChanged
         {
             private bool _marcado;
+            private string _arquivoAntesDoPadrao;
             public Linha(ItemPlotagem item, bool marcado)
             {
                 Item = item;
@@ -309,6 +335,20 @@ namespace TrichesDoc.Plotagem
             }
 
             public ItemPlotagem Item { get; }
+            public void AplicarPadrao(string nome)
+            {
+                if (nome != null)
+                {
+                    if (_arquivoAntesDoPadrao == null) _arquivoAntesDoPadrao = Arquivo ?? "";
+                    Arquivo = nome;
+                }
+                else if (_arquivoAntesDoPadrao != null)
+                {
+                    Arquivo = _arquivoAntesDoPadrao;
+                    _arquivoAntesDoPadrao = null;
+                }
+            }
+
             public string Arquivo
             {
                 get => Item.Arquivo;
