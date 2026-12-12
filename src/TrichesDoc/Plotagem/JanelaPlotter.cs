@@ -66,6 +66,9 @@ namespace TrichesDoc.Plotagem
             _parametros = parametros;
             _setupsIfc = setupsIfc;
             _regras = RegrasPlotter.Carregar();
+            if (_regras.AvisoLeitura != null)
+                _janela.ContentRendered += (s, e) => MessageBox.Show(_janela, _regras.AvisoLeitura,
+                    "Configurações da Plotter", MessageBoxButton.OK, MessageBoxImage.Warning);
             _janela.FontFamily = FonteDasJanelas.Familia;
             _janela.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             var area = SystemParameters.WorkArea;
@@ -342,13 +345,17 @@ namespace TrichesDoc.Plotagem
         {
             var aviso = Controle<TextBlock>("AtualizacoesIfc");
             var alteracoes = new List<string>();
+            string endereco = exportaIfc ? _regras.Ifc.EnderecoDoLote : "";
             if (exportaIfc)
             {
                 if (_regras.Ifc.ArmazenarGuidsNoProjeto) alteracoes.Add("os GUIDs dos elementos");
                 if (_regras.Ifc.AtualizarEnderecoDoProjeto) alteracoes.Add("o endereço do projeto");
             }
-            aviso.Visibility = alteracoes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-            aviso.Text = "Após exportar o IFC, a Plotter atualizará " + string.Join(" e ", alteracoes) + " no Revit.";
+            aviso.Text = alteracoes.Count == 0 ? "" :
+                "Após exportar o IFC, a Plotter atualizará " + string.Join(" e ", alteracoes) + " no Revit.";
+            if (endereco.Length > 0)
+                aviso.Text += (aviso.Text.Length > 0 ? "\n" : "") + "Endereço deste lote — " + endereco.Replace(Environment.NewLine, ", ");
+            aviso.Visibility = aviso.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private static string OrigemPrevista(SaidaPlotagem saida, bool combinado)

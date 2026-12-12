@@ -878,8 +878,11 @@
                         </StackPanel>
                     </Grid>
                     <DockPanel Grid.Row="3">
-                        <TextBlock x:Name="AtualizacoesIfc" DockPanel.Dock="Top" TextWrapping="Wrap" Visibility="Collapsed"
-                                   Foreground="{DynamicResource Texto}" Margin="0,2,0,6"/>
+                        <ScrollViewer DockPanel.Dock="Top" MaxHeight="60" VerticalScrollBarVisibility="Auto"
+                                      Visibility="{Binding Visibility, ElementName=AtualizacoesIfc}">
+                            <TextBlock x:Name="AtualizacoesIfc" TextWrapping="Wrap" Visibility="Collapsed"
+                                       Foreground="{DynamicResource Texto}" Margin="0,2,0,6"/>
+                        </ScrollViewer>
                         <Grid>
                             <DataGrid x:Name="ArquivosPrevistos" AutomationProperties.Name="Arquivos previstos em ordem de exportação"
                                       AutomationProperties.AutomationId="ArquivosPrevistos" IsReadOnly="True" Visibility="Collapsed">

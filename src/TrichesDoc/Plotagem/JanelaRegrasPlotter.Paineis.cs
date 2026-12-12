@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Windows.Controls;
 using Autodesk.Revit.DB;
-using Newtonsoft.Json;
 using TrichesDoc.Core.Plotagem;
 
 namespace TrichesDoc.Plotagem
@@ -140,7 +139,7 @@ namespace TrichesDoc.Plotagem
                 form.Escolha("Configuração de exportação",nomes,inicial,valor =>
                 {
                     if (valor == null) { ifc.NomeConfiguracao = null; return; }
-                    _regras.Ifc = JsonConvert.DeserializeObject<RegrasIfc>(JsonConvert.SerializeObject(_presetsIfc[valor]));
+                    _regras.Ifc = _presetsIfc[valor].Copiar();
                     _regras.Ifc.NomeConfiguracao = valor;
                     ConstruirPagina(FormatoPlotagem.Ifc);
                     MostrarFormato(FormatoPlotagem.Ifc);
@@ -191,7 +190,7 @@ namespace TrichesDoc.Plotagem
             cabecalho.Texto("Autorização",ifc.Autorizacao,valor => ifc.Autorizacao = valor);
             cabecalho.Texto("Descrição do arquivo",ifc.Descricao,valor => ifc.Descricao = valor);
 
-            var endereco = form.SecaoRecolhivel("Endereço do projeto");
+            var endereco = form.SecaoRecolhivel("Endereço do projeto · somente neste lote");
             var finalidadeInicial = string.IsNullOrWhiteSpace(ifc.FinalidadeEndereco) ? null : ifc.FinalidadeEndereco.Trim().ToUpperInvariant();
             var finalidade = endereco.Escolha("Finalidade",finalidadeInicial,valor => ifc.FinalidadeEndereco = valor,
                 ((string)null,"Não especificada"),("OFFICE","Escritório"),("SITE","Terreno"),("HOME","Residência"),

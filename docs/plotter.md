@@ -14,7 +14,9 @@ Clique no ícone **ⓘ** ao lado de uma opção para ver como ela afeta o lote. 
 | Imagem | Ajuste por dimensão em pixels ou zoom, direção e resolução. Vistas sombreadas e vistas de linhas podem ter formatos diferentes, incluindo PNG, JPEG, TIFF, TARGA e BMP. |
 | Excel | Exporte tabelas em XLSX. Escolha título, cabeçalhos e agrupamento de colunas com um delimitador. |
 
-Nas regras IFC, o endereço pode ser atribuído à edificação, ao terreno ou a ambos. Para gravar os GUIDs nos elementos do RVT ou atualizar o endereço nas informações do projeto, marque a opção correspondente. Essas duas opções começam desmarcadas. Quando ativas, aparecem na etapa **Exportação** e só são aplicadas depois que a Plotter grava o IFC na pasta de destino.
+Nas regras IFC, o endereço pode ser atribuído à edificação, ao terreno ou a ambos. **O endereço informado e a autorização para atualizar o RVT valem só para o lote atual.** Confira o endereço na etapa **Exportação**. Se você marcar a atualização do endereço ou a gravação dos GUIDs nos elementos, a Plotter mostra o que vai mudar e só aplica a alteração depois de gravar o IFC na pasta de destino.
+
+Se as configurações forem inválidas, a Plotter avisa e usa os padrões. Ao salvar, ela guarda uma cópia do original com extensão `.bak` e informa o caminho para recuperar os perfis. Se o arquivo estiver inacessível, restabeleça o acesso e reabra a Plotter antes de salvar.
 
 ## Cores dos filtros no DWG
 
@@ -27,6 +29,8 @@ Para comparar, use o PDF **Colorido**. Quando a vista permitir, desative a raste
 ## Perfis e revisão dos nomes
 
 Em **Padrões de nome**, crie ou edite um perfil e ordene os componentes. Um separador condicional aparece entre valores disponíveis. Os campos podem ser texto fixo ou parâmetros gerais, do projeto, das folhas e das vistas. A prévia permite conferir a composição antes de salvar. A importação e a exportação em JSON permitem compartilhar perfis.
+
+Você pode importar `PPCI` mesmo se já existir `PPCI (Bloco B)`. Na reimportação, a Plotter reconhece cópias com os mesmos campos e sufixo numérico automático, como `PPCI (2)`.
 
 Em **Nomenclatura**, escolha o perfil do lote ou **Modelo livre** para usar `POS-{Número} - {Nome}` nas pranchas. Clique duas vezes em uma célula de nome para ajustar uma saída. **Restaurar nome** reaplica a regra à linha. O PDF combinado e o IFC do projeto têm campos próprios.
 
@@ -61,6 +65,8 @@ A área temporária de exportação, a preservação de destinos existentes e o 
 O Revit grava as imagens de prancha e selo como referências raster. O TrichesDoc lê essas referências na exportação temporária e prepara uma apresentação OLE estática com os pixels da imagem. Para selos em blocos, calcula a posição de cada inserção na folha. O AutoCAD tem restrições de exibição de OLE dentro de referências de blocos. [Objetos OLE no AutoCAD](https://help.autodesk.com/cloudhelp/2027/ENU/AutoCAD-Core/files/GUID-3C5E48B1-B494-4592-9FEB-B99CB57295B9.htm)
 
 Nos lotes com imagens, a Plotter reutiliza uma sessão exclusiva do AutoCAD enquanto a fila avança. Uma pausa ou o fim da fila libera a sessão. A próxima conversão abre outra, se necessário. Cada desenho é verificado separadamente.
+
+Se a imagem do caminho absoluto e a cópia ao lado do DWG tiverem o mesmo nome e conteúdos diferentes, a conversão desse desenho para e informa o conflito. Confira os logotipos antes de repetir a exportação. Se a origem antiga estiver indisponível, a Plotter usa a cópia local. Os arquivos de conferência e os recortes temporários ficam fora da pasta de entrega.
 
 O Core Console prepara o desenho. A aplicação desktop salva o DWG na versão solicitada e o reabre para conferência. A validação verifica o tipo de OLE, a camada, o bloco proprietário, os quatro cantos e o conteúdo da imagem. Os PNGs temporários só são removidos depois da verificação de todos os desenhos da folha. [Formato OLE2FRAME](https://help.autodesk.com/cloudhelp/2024/ENU/AutoCAD-DXF/files/GUID-77747CE6-82C6-4452-97ED-4CEEB38BE960.htm)
 

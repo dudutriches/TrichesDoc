@@ -23,6 +23,7 @@ namespace TrichesDoc.Core.Plotagem
             Environment.SpecialFolder.ApplicationData), "TrichesDoc", "plotter", "configuracoes.json");
         private string _conteudoLido;
         private string _arquivo = Destino;
+        internal string AvisoLeitura { get; private set; }
 
         public RegrasPdf Pdf { get; set; } = new RegrasPdf();
         public RegrasDwg Dwg { get; set; } = new RegrasDwg();
@@ -38,7 +39,6 @@ namespace TrichesDoc.Core.Plotagem
             string conteudo = null;
             try
             {
-                if (!File.Exists(arquivo)) return new RegrasPlotter { _arquivo = arquivo };
                 conteudo = File.ReadAllText(arquivo);
                 var regras = JsonConvert.DeserializeObject<RegrasPlotter>(conteudo, Json);
                 if (regras == null) throw new JsonSerializationException("Configuração vazia.");
@@ -47,19 +47,28 @@ namespace TrichesDoc.Core.Plotagem
                 regras._arquivo = arquivo;
                 return regras;
             }
+            catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
+            {
+                return new RegrasPlotter { _arquivo = arquivo };
+            }
             catch (Exception ex) when (ex is JsonException || ex is IOException ||
                 ex is UnauthorizedAccessException || ex is ArgumentException || ex is InvalidDataException)
             {
                 Log.Erro("Não foi possível ler as configurações da Plotter.", ex);
-                return new RegrasPlotter { _conteudoLido = conteudo, _arquivo = arquivo };
+                string aviso = conteudo == null
+                    ? "A Plotter não conseguiu ler as configurações e usará os padrões. Verifique o acesso ao arquivo e reabra a Plotter para salvar."
+                    : "O arquivo de configurações é inválido. A Plotter usará os padrões. Ao salvar, você terá uma cópia de segurança do arquivo original.";
+                return new RegrasPlotter { _conteudoLido = conteudo, _arquivo = arquivo, AvisoLeitura = aviso + "\n\n" + arquivo };
             }
         }
 
         internal RegrasPlotter Copiar()
         {
             var copia = JsonConvert.DeserializeObject<RegrasPlotter>(JsonConvert.SerializeObject(this, Json), Json);
+            copia.Ifc = Ifc.Copiar(); // A edição do lote mantém os campos que não vão para o arquivo.
             copia._conteudoLido = _conteudoLido;
             copia._arquivo = _arquivo;
+            copia.AvisoLeitura = AvisoLeitura;
             return copia;
         }
 
@@ -72,10 +81,11 @@ namespace TrichesDoc.Core.Plotagem
             PerfisNome.Validar();
         }
 
-        internal void Salvar() => Salvar(_arquivo);
+        internal string Salvar() => Salvar(_arquivo);
 
-        internal void Salvar(string arquivo)
+        internal string Salvar(string arquivo)
         {
+            if (AvisoLeitura != null && _conteudoLido == null) throw new InvalidOperationException(AvisoLeitura);
             Validar();
             string conteudo = JsonConvert.SerializeObject(this, Json);
             var pasta = Path.GetDirectoryName(Path.GetFullPath(arquivo));
@@ -92,10 +102,14 @@ namespace TrichesDoc.Core.Plotagem
                     if (!string.Equals(atual, _conteudoLido, StringComparison.Ordinal))
                         throw new InvalidOperationException("As configurações mudaram em outra sessão. Reabra a Plotter para carregar essas alterações.");
 
+                    string backup = AvisoLeitura == null ? null : arquivo + "." + Guid.NewGuid().ToString("N") + ".bak";
                     File.WriteAllText(temporario, conteudo, new UTF8Encoding(false));
-                    if (existia) File.Replace(temporario, arquivo, null);
+                    if (existia) File.Replace(temporario, arquivo, backup);
                     else File.Move(temporario, arquivo);
                     _conteudoLido = conteudo;
+                    _arquivo = arquivo;
+                    AvisoLeitura = null;
+                    return backup;
                 }
                 finally
                 {

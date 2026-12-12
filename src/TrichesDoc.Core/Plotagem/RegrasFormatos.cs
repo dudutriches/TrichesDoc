@@ -92,20 +92,21 @@ namespace TrichesDoc.Core.Plotagem
         public string Organizacao { get; set; }
         public string Autorizacao { get; set; }
         public string Descricao { get; set; }
-        public string Endereco { get; set; }
-        public string Cidade { get; set; }
-        public string Estado { get; set; }
-        public string Pais { get; set; }
-        public string CodigoPostal { get; set; }
-        public string FinalidadeEndereco { get; set; }
-        public string FinalidadePersonalizada { get; set; }
-        public string DescricaoEndereco { get; set; }
-        public string SegundaLinhaEndereco { get; set; }
-        public string CaixaPostal { get; set; }
-        public string LocalInterno { get; set; }
+        // O arquivo de preferências é comum a todas as obras, inclusive nas versões anteriores.
+        [JsonIgnore] public string Endereco { get; set; }
+        [JsonIgnore] public string Cidade { get; set; }
+        [JsonIgnore] public string Estado { get; set; }
+        [JsonIgnore] public string Pais { get; set; }
+        [JsonIgnore] public string CodigoPostal { get; set; }
+        [JsonIgnore] public string FinalidadeEndereco { get; set; }
+        [JsonIgnore] public string FinalidadePersonalizada { get; set; }
+        [JsonIgnore] public string DescricaoEndereco { get; set; }
+        [JsonIgnore] public string SegundaLinhaEndereco { get; set; }
+        [JsonIgnore] public string CaixaPostal { get; set; }
+        [JsonIgnore] public string LocalInterno { get; set; }
+        [JsonIgnore] public bool AtualizarEnderecoDoProjeto { get; set; }
         public bool EnderecoNoEdificio { get; set; } = true;
         public bool EnderecoNoTerreno { get; set; }
-        public bool AtualizarEnderecoDoProjeto { get; set; }
         public string Classificacao { get; set; }
         public string FonteClassificacao { get; set; }
         public string EdicaoClassificacao { get; set; }
@@ -115,6 +116,12 @@ namespace TrichesDoc.Core.Plotagem
         [JsonIgnore]
         public string Extensao => Formato == FormatoIfc.Ifc ? ".ifc" : Formato == FormatoIfc.IfcXML ? ".ifcxml" : ".ifczip";
 
+        internal RegrasIfc Copiar() => (RegrasIfc)MemberwiseClone();
+
+        internal string EnderecoDoLote => string.Join(Environment.NewLine,
+            new[] { LocalInterno, Endereco, SegundaLinhaEndereco, CaixaPostal, Cidade, Estado, CodigoPostal, Pais }
+                .Where(linha => !string.IsNullOrWhiteSpace(linha)));
+
         public void Validar(bool conferirArquivos = true)
         {
             if (!Enum.IsDefined(typeof(FormatoIfc), Formato) || LimitesEspaco < 0 || LimitesEspaco > 2 ||
@@ -122,7 +129,7 @@ namespace TrichesDoc.Core.Plotagem
                 throw new ArgumentException("Confira o formato, os limites de espaço e o detalhe geométrico do IFC.");
             if (string.Equals(FinalidadeEndereco, "USERDEFINED", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(FinalidadePersonalizada))
                 throw new ArgumentException("Informe a finalidade personalizada do endereço IFC.");
-            if (AtualizarEnderecoDoProjeto && new[] { Endereco, SegundaLinhaEndereco, LocalInterno, CaixaPostal, Cidade, Estado, Pais, CodigoPostal }.All(string.IsNullOrWhiteSpace))
+            if (AtualizarEnderecoDoProjeto && EnderecoDoLote.Length == 0)
                 throw new ArgumentException("Preencha o endereço que deseja gravar nas informações do projeto.");
             if (string.IsNullOrWhiteSpace(Classificacao) && (DataEdicaoClassificacao.HasValue ||
                 new[] { FonteClassificacao, EdicaoClassificacao, CampoClassificacao, LocalClassificacao }.Any(x => !string.IsNullOrWhiteSpace(x))))
