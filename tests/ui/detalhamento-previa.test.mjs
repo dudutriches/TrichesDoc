@@ -70,6 +70,7 @@ test('prévia mostra as ações certas e envia decisões distintas ao Revit', ()
 
   carregar({ criadas: 0, pendencias: 0, ignorados: 0, avisos: [], linhas: [], linhasIgnoradas: [] });
   assert.equal($('bloco-ignorados').hidden, true);
+  assert.equal($('ajuda-ignorados').hidden, true);
   assert.equal($('sem-tags').hidden, false);
   assert.equal($('btn-fechar').getAttribute('aria-label'), 'Fechar');
   assert.equal($('erro').hidden, true);
@@ -99,4 +100,26 @@ test('itens ignorados com ID mantêm a ação Localizar, mesmo sem pendências',
   assert.equal(botoes.length, 1);
   disparar(botoes[0], 'click');
   assert.deepEqual(enviados.at(-1), { cmd: 'localizar', id: idLongo });
+});
+
+test('a ajuda dos ignorados respeita os avisos e Esc a fecha sem descartar a prévia', () => {
+  carregar();
+  const antes = enviados.length;
+  const botao = $('ajuda-ignorados');
+  const painel = $('painel-ajuda');
+  assert.equal(botao.hidden, false);
+  assert.equal(painel.hidden, true);
+  documento.documentElement.clientWidth = 577;
+  documento.documentElement.clientHeight = 375;
+  botao.getBoundingClientRect = () => ({ left: 394, top: 78, right: 418, bottom: 102 });
+  painel.getBoundingClientRect = () => ({ width: 316, height: 106 });
+  $('avisos').children[0].getBoundingClientRect = () => ({ left: 18, top: 112, right: 559, bottom: 147, height: 35 });
+  clicar('ajuda-ignorados');
+  assert.equal(painel.hidden, false);
+  assert.match(painel.textContent, /Localizar/);
+  assert.ok(parseFloat(painel.style.top) > 147);
+  assert.equal($('bloco-ignorados').open, false);
+  disparar(documento, 'keydown', { key: 'Escape' });
+  assert.equal(painel.hidden, true);
+  assert.equal(enviados.length, antes);
 });

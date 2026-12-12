@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using Autodesk.Revit.DB;
@@ -18,8 +19,8 @@ namespace TrichesDoc.Janelas
         private const string Titulo = "Detalhamento Automático";
         private ConfiguracaoDetalhamentoPadrao configuracao;
         private readonly Dictionary<string, ComboBox> caixas = new Dictionary<string, ComboBox>();
-        private readonly ComboBox escopo = new ComboBox();
-        private readonly ComboBox modo = new ComboBox();
+        private readonly ComboBox escopo = new ComboBox { Width = 216 };
+        private readonly ComboBox modo = new ComboBox { Width = 216 };
         private readonly TextBox afastamento = new TextBox { Text = "2,0", Width = 68 };
         private readonly TextBox folga = new TextBox { Text = "1,0", Width = 68 };
         private readonly TextBox limite = new TextBox { Text = "100", Width = 68 };
@@ -140,8 +141,10 @@ namespace TrichesDoc.Janelas
             modo.Items.Add(new ComboBoxItem { Content = "Somente prumadas", Tag = PapeisAlvo.Prumada });
             modo.Items.Add(new ComboBoxItem { Content = "Somente trechos", Tag = PapeisAlvo.Trecho });
             modo.SelectedValuePath = nameof(ComboBoxItem.Tag);
-            filtros.Children.Add(Campo("Escopo", escopo, 216));
-            filtros.Children.Add(Campo("Identificar", modo, 216));
+            filtros.Children.Add(Campo("Escopo", escopo,
+                "Para detalhar só parte da planta, selecione os elementos no Revit antes de abrir o comando. " +
+                "Sem seleção, a coleta usa toda a vista ativa."));
+            filtros.Children.Add(Campo("Identificar", modo));
             topo.Children.Add(filtros);
             topo.Children.Add(resumo);
             DockPanel.SetDock(topo, Dock.Top);
@@ -149,9 +152,15 @@ namespace TrichesDoc.Janelas
 
             var rodape = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
             var medidas = new WrapPanel();
-            medidas.Children.Add(Campo("Afastamento no papel (0,5 a 30 mm)", afastamento));
-            medidas.Children.Add(Campo("Folga no papel (0,5 a 5 mm)", folga));
-            medidas.Children.Add(Campo("Máximo de tags (1 a 250)", limite));
+            medidas.Children.Add(Campo("Afastamento no papel", afastamento,
+                "Nos trechos, define a distância inicial entre a tag e o eixo do tubo na impressão. " +
+                "Na escala 1:50, 2 mm no papel equivalem a 10 cm no modelo.", "0,5 a 30 mm"));
+            medidas.Children.Add(Campo("Folga no papel", folga,
+                "Reserva espaço livre ao redor da tag. Aumente a folga para separar os textos. " +
+                "Em áreas densas, isso pode deixar mais tags pendentes.", "0,5 a 5 mm"));
+            medidas.Children.Add(Campo("Máximo de tags", limite,
+                "Limita as tags novas desta execução. Use um valor baixo para testar os ajustes na prévia antes de detalhar a planta inteira.",
+                "1 a 250"));
             rodape.Children.Add(medidas);
             rodape.Children.Add(erro);
             var botoes = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -289,11 +298,19 @@ namespace TrichesDoc.Janelas
 
         private static string Texto(JToken token) => token?.Type == JTokenType.String ? (string)token : null;
 
-        private static StackPanel Campo(string nome, FrameworkElement controle, double largura = double.NaN)
+        private static StackPanel Campo(string nome, FrameworkElement controle, string ajuda = null, string intervalo = null)
         {
-            var painel = new StackPanel { Margin = new Thickness(0, 0, 14, 8), Width = largura };
-            painel.Children.Add(new TextBlock { Text = nome, Margin = new Thickness(0, 0, 0, 4) });
-            painel.Children.Add(controle);
+            var painel = new StackPanel { Margin = new Thickness(0, 0, 14, 8) };
+            var rotulo = new StackPanel { Orientation = Orientation.Horizontal, MinHeight = 26 };
+            rotulo.Children.Add(new TextBlock { Text = nome, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) });
+            if (ajuda != null) rotulo.Children.Add(AjudaContextual.Botao(nome, ajuda));
+            painel.Children.Add(rotulo);
+            AutomationProperties.SetName(controle, intervalo == null ? nome : $"{nome} ({intervalo})");
+            var entrada = new StackPanel { Orientation = Orientation.Horizontal };
+            entrada.Children.Add(controle);
+            if (intervalo != null)
+                entrada.Children.Add(new TextBlock { Text = intervalo, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
+            painel.Children.Add(entrada);
             return painel;
         }
 

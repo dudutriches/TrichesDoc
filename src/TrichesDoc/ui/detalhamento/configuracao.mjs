@@ -1,6 +1,7 @@
 import { aoReceber, enviar } from '../comum/ponte.mjs';
 import { aviso, el, selecao } from '../comum/componentes.mjs';
 import { icone } from '../comum/icones.mjs';
+import { iniciarAjudas } from '../comum/ajuda.mjs';
 
 const $ = id => document.getElementById(id);
 
@@ -18,6 +19,12 @@ function quantidade(numero, singular, plural) {
 }
 
 export function iniciar() {
+  const fecharAjuda = iniciarAjudas({
+    escopo: ['Escopo', 'Para detalhar só parte da planta, selecione os elementos no Revit antes de abrir o comando. Sem seleção, a coleta usa toda a vista ativa.'],
+    afastamento: ['Afastamento no papel', 'Nos trechos, define a distância inicial entre a tag e o eixo do tubo na impressão. Na escala 1:50, 2 mm no papel equivalem a 10 cm no modelo.'],
+    folga: ['Folga no papel', 'Reserva espaço livre ao redor da tag. Aumente a folga para separar os textos. Em áreas densas, isso pode deixar mais tags pendentes.'],
+    limite: ['Máximo de tags', 'Limita as tags novas desta execução. Use um valor baixo para testar os ajustes na prévia antes de detalhar a planta inteira.'],
+  });
   const escopo = $('escopo');
   const modo = $('modo');
   const camposNumericos = ['afastamento', 'folga', 'limite'].map($);
@@ -57,7 +64,7 @@ export function iniciar() {
     $('btn-tema').disabled = indisponivel || temaPendente;
     $('btn-cancelar').disabled = pendente === 'confirmar' || pendente === 'cancelar';
     $('btn-fechar').disabled = $('btn-cancelar').disabled;
-    for (const controle of [...camposNumericos, ...document.querySelectorAll('.selecao')]) {
+    for (const controle of [...camposNumericos, ...document.querySelectorAll('.selecao'), ...document.querySelectorAll('.botao-ajuda')]) {
       controle.disabled = indisponivel || !coleta;
     }
     for (const botao of Object.values(botoesDisciplina)) botao.disabled = indisponivel || !escolhendo;
@@ -111,6 +118,7 @@ export function iniciar() {
   }
 
   function mostrarEtapa(dados) {
+    fecharAjuda();
     if (dados.disciplina !== null) {
       mostrarColeta(dados);
       return;
@@ -125,6 +133,7 @@ export function iniciar() {
   }
 
   function enviarAcao(cmd, extras = {}) {
+    fecharAjuda();
     pendente = cmd;
     definirErro();
     atualizarControles();
@@ -231,7 +240,7 @@ export function iniciar() {
   document.addEventListener('keydown', evento => {
     if (evento.key === 'Escape') {
       evento.preventDefault();
-      cancelar();
+      if (!evento.repeat && !fecharAjuda(true)) cancelar();
     } else if (evento.key === 'Enter' && !['BUTTON', 'SELECT'].includes(evento.target?.tagName)) {
       confirmar();
     }

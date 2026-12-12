@@ -204,11 +204,55 @@ test('confirmar envia os textos atuais e o ID sem arredondar; recusa permite cor
   responder('confirmar', false, { mensagem: 'Confirmação recusada durante este teste.' });
 });
 
+test('ajudas abrem sob demanda, trocam sem empilhar e fecham sem confirmar ou cancelar', () => {
+  const antes = mensagens.length;
+  const painel = $('painel-ajuda');
+  assert.equal(painel.hidden, true);
+  assert.equal(painel.parentElement, documento.body);
+  documento.documentElement.clientWidth = 577;
+  documento.documentElement.clientHeight = 375;
+  painel.getBoundingClientRect = () => ({ width: 316, height: 125 });
+  const instrucoes = { escopo: /selecion/i, afastamento: /2 mm/, folga: /espaço livre/, limite: /tags novas/ };
+  for (const [id, instrucao] of Object.entries(instrucoes)) {
+    const botao = $('ajuda-' + id);
+    botao.getBoundingClientRect = () => ({ left: 500, top: 268, right: 524, bottom: 292 });
+    assert.equal(botao.tagName, 'BUTTON');
+    assert.equal(botao.getAttribute('aria-expanded'), 'false');
+    assert.equal(botao.getAttribute('aria-controls'), painel.id);
+    assert.equal(botao.children[0].getAttribute('width'), '16');
+    disparar(documento, 'keydown', { key: 'Enter', target: botao });
+    disparar(botao, 'click');
+    assert.equal(painel.hidden, false);
+    assert.equal(botao.getAttribute('aria-expanded'), 'true');
+    assert.match($(botao.getAttribute('aria-describedby')).textContent, instrucao);
+    assert.equal(documento.querySelectorAll('.botao-ajuda').filter(b => b.getAttribute('aria-expanded') === 'true').length, 1);
+    assert.ok(parseFloat(painel.style.top) + 125 < 268);
+    assert.ok(parseFloat(painel.style.left) + 316 < 577);
+  }
+  disparar(documento, 'pointerdown', { target: $('ajuda-texto') });
+  assert.equal(painel.hidden, false);
+  const evento = disparar(documento, 'keydown', { key: 'Escape' });
+  assert.equal(evento.defaultPrevented, true);
+  assert.equal(painel.hidden, true);
+  assert.equal($('ajuda-limite').getAttribute('aria-expanded'), 'false');
+  disparar(documento, 'keydown', { key: 'Escape', repeat: true });
+  for (const acao of ['pointerdown', 'focusin', 'scroll']) {
+    clicar('ajuda-escopo');
+    disparar(documento, acao, { target: $('conteudo') });
+    assert.equal(painel.hidden, true);
+  }
+  clicar('ajuda-folga');
+  clicar('ajuda-folga');
+  assert.equal(painel.hidden, true);
+  assert.equal(mensagens.length, antes);
+});
+
 test('a recusa de um ajuste indica o campo, devolve o foco e limpa o erro ao editar o valor', () => {
   const faixas = { afastamento: '0,5 a 30', folga: '0,5 a 5', limite: '1 a 250' };
   for (const [id, faixa] of Object.entries(faixas)) {
     const campo = $(id);
-    assert.ok(html.includes(`<span class="intervalo">${faixa}</span>`));
+    assert.ok(html.includes(`aria-describedby="faixa-${id}"`));
+    assert.ok(html.includes(`<span class="intervalo" id="faixa-${id}">${faixa}</span>`));
     const anterior = campo.value;
     campo.value = '300';
     let foco;

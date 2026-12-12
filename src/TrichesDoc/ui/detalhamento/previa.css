@@ -4,8 +4,9 @@
   overflow-wrap: anywhere;
 }
 
+.resumo-previa { margin-bottom: 12px; }
 #resumo {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 15px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;

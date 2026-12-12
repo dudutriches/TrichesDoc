@@ -120,6 +120,7 @@ namespace TrichesDoc.Plotagem
             _linhaIfc = new Linha(new ItemPlotagem { Tipo = "IFC do projeto", Nome = nomeProjeto,
                 Arquivo = Controle<TextBox>("NomePdf").Text }, true);
             Controle<TextBox>("NomeIfc").Text = _linhaIfc.Arquivo;
+            ConfigurarAjuda();
             InicializarOpcoes(itens);
             _filtro.SelectionChanged += (s, e) => AtualizarFiltro();
             _busca.TextChanged += (s, e) => AtualizarFiltro();

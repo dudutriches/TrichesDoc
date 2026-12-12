@@ -29,10 +29,13 @@
       <section class="cartao" aria-labelledby="vista">
         <h2 id="vista" class="cartao-titulo">Planta ativa</h2>
         <div class="filtros">
-          <label class="campo">
-            <span class="rotulo">Escopo</span>
+          <div class="campo">
+            <span class="rotulo rotulo-ajuda">
+              <label for="escopo">Escopo</label>
+              <button id="ajuda-escopo" type="button"></button>
+            </span>
             <select id="escopo" class="selecao" disabled></select>
-          </label>
+          </div>
           <label class="campo">
             <span class="rotulo">Identificar</span>
             <select id="modo" class="selecao" disabled>
@@ -48,29 +51,38 @@
       <section class="cartao" aria-labelledby="titulo-ajustes">
         <h2 id="titulo-ajustes" class="cartao-titulo">Ajustes da prévia</h2>
         <div class="ajustes">
-          <label class="campo campo-numero">
-            <span class="rotulo">Afastamento no papel</span>
+          <div class="campo campo-numero">
+            <span class="rotulo rotulo-ajuda">
+              <label for="afastamento">Afastamento no papel</label>
+              <button id="ajuda-afastamento" type="button"></button>
+            </span>
             <span class="numero-caixa">
-              <input id="afastamento" class="numero-entrada" type="text" inputmode="decimal" value="2,0" autocomplete="off" disabled>
+              <input id="afastamento" class="numero-entrada" type="text" inputmode="decimal" value="2,0" autocomplete="off" aria-describedby="faixa-afastamento" disabled>
               <span class="unidade">mm</span>
             </span>
-            <span class="intervalo">0,5 a 30</span>
-          </label>
-          <label class="campo campo-numero">
-            <span class="rotulo">Folga no papel</span>
+            <span class="intervalo" id="faixa-afastamento">0,5 a 30</span>
+          </div>
+          <div class="campo campo-numero">
+            <span class="rotulo rotulo-ajuda">
+              <label for="folga">Folga no papel</label>
+              <button id="ajuda-folga" type="button"></button>
+            </span>
             <span class="numero-caixa">
-              <input id="folga" class="numero-entrada" type="text" inputmode="decimal" value="1,0" autocomplete="off" disabled>
+              <input id="folga" class="numero-entrada" type="text" inputmode="decimal" value="1,0" autocomplete="off" aria-describedby="faixa-folga" disabled>
               <span class="unidade">mm</span>
             </span>
-            <span class="intervalo">0,5 a 5</span>
-          </label>
-          <label class="campo campo-numero">
-            <span class="rotulo">Máximo de tags</span>
-            <span class="numero-caixa">
-              <input id="limite" class="numero-entrada" type="text" inputmode="numeric" value="100" autocomplete="off" disabled>
+            <span class="intervalo" id="faixa-folga">0,5 a 5</span>
+          </div>
+          <div class="campo campo-numero">
+            <span class="rotulo rotulo-ajuda">
+              <label for="limite">Máximo de tags</label>
+              <button id="ajuda-limite" type="button"></button>
             </span>
-            <span class="intervalo">1 a 250</span>
-          </label>
+            <span class="numero-caixa">
+              <input id="limite" class="numero-entrada" type="text" inputmode="numeric" value="100" autocomplete="off" aria-describedby="faixa-limite" disabled>
+            </span>
+            <span class="intervalo" id="faixa-limite">1 a 250</span>
+          </div>
         </div>
       </section>
       <section id="bloco-grupos" class="cartao" aria-labelledby="titulo-grupos" hidden>
