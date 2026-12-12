@@ -36,15 +36,17 @@ namespace TrichesDoc.Plotagem
         private readonly ListCollectionView _marcados;
         private readonly string[] _configuracoesDwg;
         private readonly int _filtroInicial;
+        private readonly string _referenciaPasta;
         private FormatoPlotagem _formatosAtivos;
         private PedidoPlotagem _pedido;
         private bool _alterandoVisiveis;
 
         public static PedidoPlotagem Escolher(IntPtr owner, List<ItemPlotagem> itens,
             string[] configuracoesDwg, string nomeProjeto, IParametrosNome parametros = null,
-            IReadOnlyDictionary<string, RegrasIfc> setupsIfc = null, Action<ResourceDictionary> obterEstilo = null)
+            IReadOnlyDictionary<string, RegrasIfc> setupsIfc = null, Action<ResourceDictionary> obterEstilo = null,
+            string referenciaPasta = null)
         {
-            var plotter = new JanelaPlotter(itens, configuracoesDwg, nomeProjeto, parametros, setupsIfc);
+            var plotter = new JanelaPlotter(itens, configuracoesDwg, nomeProjeto, parametros, setupsIfc, referenciaPasta);
             if (owner != IntPtr.Zero)
                 new WindowInteropHelper(plotter._janela).Owner = owner;
             if (plotter._janela.ShowDialog() != true) return null;
@@ -53,8 +55,9 @@ namespace TrichesDoc.Plotagem
         }
 
         private JanelaPlotter(List<ItemPlotagem> itens, string[] configuracoesDwg, string nomeProjeto,
-            IParametrosNome parametros, IReadOnlyDictionary<string, RegrasIfc> setupsIfc)
+            IParametrosNome parametros, IReadOnlyDictionary<string, RegrasIfc> setupsIfc, string referenciaPasta)
         {
+            _referenciaPasta = referenciaPasta;
             using (var recurso = typeof(JanelaPlotter).Assembly.GetManifestResourceStream(
                 "TrichesDoc.Plotagem.JanelaPlotter.xaml"))
             {
@@ -448,8 +451,8 @@ namespace TrichesDoc.Plotagem
             using (var dialogo = new Forms.FolderBrowserDialog())
             {
                 dialogo.Description = "Selecione a pasta dos arquivos exportados";
-                if (Directory.Exists(pasta.Text))
-                    dialogo.SelectedPath = pasta.Text;
+                string inicial = ArquivosPlotagem.PastaInicial(pasta.Text, _referenciaPasta);
+                if (inicial != null) dialogo.SelectedPath = inicial;
                 var owner = new DonoDialogo(new WindowInteropHelper(_janela).Handle);
                 if (dialogo.ShowDialog(owner) == Forms.DialogResult.OK)
                     pasta.Text = dialogo.SelectedPath;

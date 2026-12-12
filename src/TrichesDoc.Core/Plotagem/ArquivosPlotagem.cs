@@ -122,6 +122,29 @@ namespace TrichesDoc.Core.Plotagem
             }
         }
 
+        internal static string PastaInicial(string digitada, string referencia)
+        {
+            foreach (string candidata in new[] { digitada, referencia })
+            {
+                if (string.IsNullOrWhiteSpace(candidata) || candidata.IndexOf("://", StringComparison.Ordinal) >= 0) continue;
+                try
+                {
+                    string atual = candidata.Trim();
+                    if (!Path.IsPathRooted(atual)) continue;
+                    atual = Path.GetFullPath(atual);
+                    while (!string.IsNullOrWhiteSpace(atual))
+                    {
+                        if (Directory.Exists(atual)) return atual;
+                        atual = Path.GetDirectoryName(atual);
+                    }
+                }
+                catch (Exception ex) when (ex is ArgumentException || ex is PathTooLongException || ex is NotSupportedException)
+                {
+                }
+            }
+            return null;
+        }
+
         private static void VerificarDisponivel(string destino)
         {
             if (File.Exists(destino) || Directory.Exists(destino))

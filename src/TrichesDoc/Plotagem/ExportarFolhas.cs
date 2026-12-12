@@ -28,12 +28,14 @@ namespace TrichesDoc.Plotagem
                 var setups = BaseExportOptions.GetPredefinedSetupNames(doc).OrderBy(n => n).ToArray();
                 var presetsIfc = ExportadoresAdicionais.ConfiguracoesIfc(doc);
                 bool algumSucesso = false;
+                string referenciaPasta = CaminhoReferencia(doc);
                 while (true)
                 {
                     System.Windows.ResourceDictionary estilo = null;
                     var pedido = JanelaPlotter.Escolher(ui.MainWindowHandle, ListarItens(doc), setups, doc.Title,
-                        new ParametrosNomeRevit(doc), presetsIfc, recursos => estilo = recursos);
+                        new ParametrosNomeRevit(doc), presetsIfc, recursos => estilo = recursos, referenciaPasta);
                     if (pedido == null) return algumSucesso ? Result.Succeeded : Result.Cancelled;
+                    referenciaPasta = pedido.Pasta;
                     JanelaFilaPlotter fila;
                     using (var cad = new IncorporarImagensDwg())
                     {
@@ -58,6 +60,18 @@ namespace TrichesDoc.Plotagem
                 message = ex.Message;
                 return Result.Failed;
             }
+        }
+
+        private static string CaminhoReferencia(Document doc)
+        {
+            if (!string.IsNullOrWhiteSpace(doc.PathName)) return doc.PathName;
+            if (!doc.IsWorkshared) return null;
+            try
+            {
+                var central = doc.GetWorksharingCentralModelPath();
+                return central == null || central.ServerPath ? null : ModelPathUtils.ConvertModelPathToUserVisiblePath(central);
+            }
+            catch (Exception) { return null; }
         }
 
         private static List<ItemPlotagem> ListarItens(Document doc)

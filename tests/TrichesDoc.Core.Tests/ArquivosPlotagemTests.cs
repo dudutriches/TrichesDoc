@@ -176,5 +176,20 @@ namespace TrichesDoc.Core.Tests
             pedido.Dwg = true;
             Assert.Throws<ArgumentException>(() => pedido.Validar());
         }
+
+        [Fact]
+        public void PastaInicialPriorizaDigitadaOuPastaDoModeloRvt()
+        {
+            string projeto = Directory.CreateDirectory(Path.Combine(pasta, "projeto")).FullName;
+            string destino = Directory.CreateDirectory(Path.Combine(pasta, "saida")).FullName;
+            string rvt = Path.Combine(projeto, "Modelo.rvt");
+
+            Assert.Equal(projeto, ArquivosPlotagem.PastaInicial("", rvt));
+            Assert.Equal(projeto, ArquivosPlotagem.PastaInicial("relativo", rvt));
+            Assert.Equal(projeto, ArquivosPlotagem.PastaInicial(Path.Combine(projeto, "inexistente", "PDF"), null));
+            Assert.Equal(destino, ArquivosPlotagem.PastaInicial(destino, rvt));
+            Assert.Null(ArquivosPlotagem.PastaInicial("", "Autodesk Docs://Projeto/Modelo.rvt"));
+            Assert.Null(ArquivosPlotagem.PastaInicial("   ", "   "));
+        }
     }
 }
