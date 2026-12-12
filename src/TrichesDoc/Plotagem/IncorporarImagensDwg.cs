@@ -62,10 +62,7 @@ namespace TrichesDoc.Plotagem
                 // Todos os desenhos leem as XRefs originais. Os candidatos só assumem os
                 // nomes definitivos depois que o último desenho do lote passou na verificação.
                 foreach (var par in candidatos)
-                {
-                    File.Delete(par.Key);
-                    File.Move(par.Value, par.Key);
-                }
+                    File.Replace(par.Value, par.Key, null);
                 foreach (string imagem in imagens)
                     File.Delete(imagem);
             }
@@ -124,7 +121,9 @@ namespace TrichesDoc.Plotagem
                 Arguments = $"/i \"{entrada}\" /s \"{script}\" /isolate TrichesDoc \"{trabalho}\" /readonly",
                 WorkingDirectory = trabalho,
                 UseShellExecute = false,
-                CreateNoWindow = true
+                CreateNoWindow = true,
+                RedirectStandardError = true,
+                RedirectStandardOutput = true
             };
             inicio.EnvironmentVariables["TRICHESDOC_CAD_PASTA"] = pacote;
             inicio.EnvironmentVariables["TRICHESDOC_CAD_DLL"] = Path.Combine(pacote, "TrichesDoc.Cad.dll");
@@ -132,8 +131,10 @@ namespace TrichesDoc.Plotagem
             inicio.EnvironmentVariables["TRICHESDOC_DWG_ENTRADA"] = entrada;
             inicio.EnvironmentVariables["TRICHESDOC_DWG_PASTA"] = pastaExportada;
             inicio.EnvironmentVariables["TRICHESDOC_DWG_RECIBO"] = recibo;
-            using (var processo = Process.Start(inicio))
+            using (var processo = new Process { StartInfo = inicio })
             {
+                var diagnostico = new DiagnosticoCad();
+                diagnostico.Iniciar(processo);
                 try
                 {
                     if (!processo.WaitForExit((int)TimeSpan.FromMinutes(5).TotalMilliseconds))
@@ -142,9 +143,11 @@ namespace TrichesDoc.Plotagem
                         processo.WaitForExit();
                         throw new TimeoutException("O AutoCAD excedeu o tempo de conversão de " + Path.GetFileName(entrada));
                     }
-                    if (processo.ExitCode != 0 && !File.Exists(recibo))
-                        throw new IOException($"O AutoCAD encerrou com código {processo.ExitCode} ao incorporar as imagens.");
+                    processo.WaitForExit(); // Aguarda a entrega das últimas linhas redirecionadas.
+                    if (!File.Exists(recibo))
+                        throw new IOException($"O AutoCAD encerrou sem confirmar a incorporação (código {processo.ExitCode}).");
                 }
+                catch (Exception ex) { diagnostico.Registrar(ex); throw; }
                 finally { EncerrarSessaoSemGrupo(recibo + ".cad"); }
             }
         }

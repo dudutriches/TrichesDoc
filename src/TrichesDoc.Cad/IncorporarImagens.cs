@@ -126,7 +126,7 @@ namespace TrichesDoc.Cad
                 File.Move(candidato, saida);
                 return imagens;
             }
-            finally { Directory.Delete(temporaria, true); }
+            finally { LimpezaTemporaria.Pasta(temporaria); }
         }
 
         internal static Database Abrir(string arquivo)

@@ -96,7 +96,7 @@ namespace TrichesDoc.Cad
             }
             finally
             {
-                foreach (string caminho in arquivos.Values) File.Delete(caminho);
+                foreach (string caminho in arquivos.Values) LimpezaTemporaria.Arquivo(caminho);
             }
         }
 
@@ -166,7 +166,7 @@ namespace TrichesDoc.Cad
                 using (var destino = File.OpenWrite(arquivo)) storage.CopyTo(destino);
                 return EmSta(() => HashArquivo(arquivo));
             }
-            finally { File.Delete(arquivo); }
+            finally { LimpezaTemporaria.Arquivo(arquivo); }
         }
 
         private static byte[] HashArquivo(string caminho)

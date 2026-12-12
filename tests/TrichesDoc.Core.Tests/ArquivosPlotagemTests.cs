@@ -33,6 +33,30 @@ namespace TrichesDoc.Core.Tests
         }
 
         [Fact]
+        public void TemporarioBloqueadoNaoMascaraFalhaNemInvalidaPdfPublicado()
+        {
+            FileStream bloqueio = null;
+            try
+            {
+                var erro = Assert.Throws<InvalidOperationException>(() => ArquivosPlotagem.Publicar(pasta, "A", temp =>
+                {
+                    bloqueio = File.Create(Path.Combine(temp, "ocupado"));
+                    throw new InvalidOperationException("falha original");
+                }));
+                Assert.Equal("falha original", erro.Message);
+                bloqueio.Dispose();
+                var publicado = ArquivosPlotagem.Publicar(pasta, "B", temp =>
+                {
+                    bloqueio = File.Create(Path.Combine(temp, "ocupado"));
+                    File.WriteAllText(Path.Combine(temp, "B.pdf"), "ok");
+                    return ".pdf";
+                });
+                Assert.Equal("ok", File.ReadAllText(Path.Combine(pasta, publicado)));
+            }
+            finally { bloqueio?.Dispose(); }
+        }
+
+        [Fact]
         public void RepeticaoPreservaArquivoExistente()
         {
             string Criar(string texto) => ArquivosPlotagem.Exportar(pasta, "Térreo", ".pdf", temp =>

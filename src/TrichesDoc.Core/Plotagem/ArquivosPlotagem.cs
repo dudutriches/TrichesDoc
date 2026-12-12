@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using TrichesDoc.Core.Infra;
 
 namespace TrichesDoc.Plotagem
 {
@@ -59,8 +60,14 @@ namespace TrichesDoc.Plotagem
             }
             finally
             {
-                if (Directory.Exists(temporaria))
-                    Directory.Delete(temporaria, true);
+                try
+                {
+                    if (Directory.Exists(temporaria)) Directory.Delete(temporaria, true);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    Log.Erro("Plotter não conseguiu limpar a pasta temporária " + temporaria, ex);
+                }
             }
         }
 
