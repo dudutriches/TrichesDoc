@@ -69,7 +69,8 @@ html, body {
   user-select: none;
 }
 
-input, textarea { user-select: text; }
+input, textarea { user-select: text; caret-color: var(--texto); }
+::selection { color: white; background: var(--acao-forte); }
 
 button, input, select { font: inherit; color: inherit; }
 /* O cinza padrão do Chromium (#757575) dá 4,1:1 sobre o --campo escuro. */
@@ -326,7 +327,9 @@ button, input, select { font: inherit; color: inherit; }
 .botao:disabled { opacity: 0.5; cursor: default; }
 .botao-primario { background: var(--acao); border-color: var(--acao); color: #FFFFFF; font-weight: 600; }
 .botao-primario:hover { background: var(--acao-forte); border-color: var(--acao-forte); }
-.botao-secundario { background: transparent; border: 1px solid var(--borda); color: var(--texto); }
+.botao-secundario { background: transparent; border-color: var(--borda-controle); color: var(--texto); }
+.botao-secundario:enabled:hover { border-color: var(--azul); }
+:is(.botao, .botao-icone, summary):focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
 .botao-link { border: 0; background: transparent; color: var(--azul); padding: 4px 0; }
 .botao-link:hover { background: transparent; text-decoration: underline; }
 .botao-icone {
@@ -412,5 +415,6 @@ button, input, select { font: inherit; color: inherit; }
 
 /* Barras de rolagem discretas */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: var(--borda); border-radius: 5px; border: 2px solid var(--fundo); }
+::-webkit-scrollbar-thumb { background: var(--borda-controle); border-radius: 5px; border: 2px solid var(--fundo); }
+::-webkit-scrollbar-thumb:hover { background: var(--texto-secundario); }
 ::-webkit-scrollbar-track { background: transparent; }

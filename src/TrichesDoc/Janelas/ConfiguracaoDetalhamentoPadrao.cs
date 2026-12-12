@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Autodesk.Revit.DB;
 using Newtonsoft.Json.Linq;
+using TrichesDoc.Core.Config;
 using TrichesDoc.Core.Documentacao;
 using TrichesDoc.Revit.Documentacao;
 
@@ -122,21 +123,26 @@ namespace TrichesDoc.Janelas
             return true;
         }
 
-        internal string Confirmar(string afastamento, string folga, string limite,
+        internal ResultadoOperacao Confirmar(string afastamento, string folga, string limite,
             IReadOnlyDictionary<string, ElementId> escolhasAtuais)
         {
-            if (!LerNumero(afastamento, out double distancia) || distancia < 0.5 || distancia > 30 ||
-                !LerNumero(folga, out double margem) || margem < 0.5 || margem > 5 ||
-                !int.TryParse(limite, out int maximo) || maximo < 1 || maximo > 250)
-                return "Use afastamento de 0,5 a 30 mm, folga de 0,5 a 5 mm e limite de 1 a 250 tags.";
+            if (!LerNumero(afastamento, out double distancia) || distancia < 0.5 || distancia > 30)
+                return AjusteInvalido(nameof(afastamento), "Informe um afastamento de 0,5 a 30 mm.");
+            if (!LerNumero(folga, out double margem) || margem < 0.5 || margem > 5)
+                return AjusteInvalido(nameof(folga), "Informe uma folga de 0,5 a 5 mm.");
+            if (!int.TryParse(limite, out int maximo) || maximo < 1 || maximo > 250)
+                return AjusteInvalido(nameof(limite), "Em Máximo de tags, informe um número inteiro de 1 a 250.");
 
             var tipos = Grupos.Select(grupo => (grupo.Chave,
                 Id: escolhasAtuais.TryGetValue(grupo.Chave, out var id) ? id : grupo.Escolhido))
                 .Where(par => par.Id != null).ToDictionary(par => par.Chave, par => par.Id);
-            if (tipos.Count == 0) return "Escolha um tipo de identificador para calcular a prévia.";
+            if (tipos.Count == 0) return ResultadoOperacao.Falha("Escolha um tipo de identificador para calcular a prévia.");
             Opcoes = new OpcoesDetalhamentoPadrao { Folga = margem, Afastamento = distancia, Limite = maximo, Tipos = tipos };
-            return null;
+            return ResultadoOperacao.Sucesso();
         }
+
+        private static ResultadoOperacao AjusteInvalido(string campo, string mensagem) =>
+            ResultadoOperacao.Falha(mensagem, new[] { new ErroCampo { Arquivo = "detalhamento", Campo = campo, Mensagem = mensagem } });
 
         internal JObject DadosDaJanela() => new JObject
         {

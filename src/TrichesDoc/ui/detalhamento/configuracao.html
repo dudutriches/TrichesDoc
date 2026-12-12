@@ -11,7 +11,7 @@
 <body>
   <div class="faixa-topo"></div>
   <header class="cabecalho">
-    <h1 class="cabecalho-titulo">Detalhamento Automático</h1>
+    <h1 class="cabecalho-titulo">Detalhamento Automático<span id="disciplina"></span></h1>
     <div class="cabecalho-acoes">
       <button type="button" id="btn-tema" class="botao-icone" aria-label="Alternar tema" disabled></button>
       <button type="button" id="btn-fechar" class="botao-icone" aria-label="Cancelar" title="Cancelar"></button>
@@ -54,6 +54,7 @@
               <input id="afastamento" class="numero-entrada" type="text" inputmode="decimal" value="2,0" autocomplete="off" disabled>
               <span class="unidade">mm</span>
             </span>
+            <span class="intervalo">0,5 a 30</span>
           </label>
           <label class="campo campo-numero">
             <span class="rotulo">Folga no papel</span>
@@ -61,12 +62,14 @@
               <input id="folga" class="numero-entrada" type="text" inputmode="decimal" value="1,0" autocomplete="off" disabled>
               <span class="unidade">mm</span>
             </span>
+            <span class="intervalo">0,5 a 5</span>
           </label>
           <label class="campo campo-numero">
             <span class="rotulo">Máximo de tags</span>
             <span class="numero-caixa">
               <input id="limite" class="numero-entrada" type="text" inputmode="numeric" value="100" autocomplete="off" disabled>
             </span>
+            <span class="intervalo">1 a 250</span>
           </label>
         </div>
       </section>

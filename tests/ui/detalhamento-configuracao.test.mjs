@@ -58,6 +58,7 @@ test('a primeira etapa mostra apenas as disciplinas e permite cancelar antes da 
   clicar('btn-ppci');
   assert.equal(mensagens.length, 1, 'aguarda a carga inicial');
   carregar();
+  assert.equal($('disciplina').textContent, '');
   assert.equal($('etapa-disciplina').hidden, false);
   assert.equal($('etapa-configuracao').hidden, true);
   assert.equal($('btn-voltar').hidden, true);
@@ -113,6 +114,7 @@ test('PPCI exibe vista, escopo, grupos e rodapé após a escolha', () => {
   responder('voltarDisciplina', true, { dados: etapaInicial });
   clicar('btn-ppci');
   responder('selecionarDisciplina', true, { dados: coleta });
+  assert.equal($('disciplina').textContent, ' · PPCI');
   assert.equal($('vista').textContent, 'PPCI - Pavimento 2 · 1:50');
   assert.equal($('resumo').textContent, '8 elementos candidatos · 1 ignorado na coleta');
   assert.equal($('versao').textContent, 'TrichesDoc 1.0.0');
@@ -202,6 +204,32 @@ test('confirmar envia os textos atuais e o ID sem arredondar; recusa permite cor
   responder('confirmar', false, { mensagem: 'Confirmação recusada durante este teste.' });
 });
 
+test('a recusa de um ajuste indica o campo, devolve o foco e limpa o erro ao editar o valor', () => {
+  const faixas = { afastamento: '0,5 a 30', folga: '0,5 a 5', limite: '1 a 250' };
+  for (const [id, faixa] of Object.entries(faixas)) {
+    const campo = $(id);
+    assert.ok(html.includes(`<span class="intervalo">${faixa}</span>`));
+    const anterior = campo.value;
+    campo.value = '300';
+    let foco;
+    campo.focus = () => { foco = id; };
+    clicar('btn-calcular');
+    const mensagem = `Informe um valor de ${faixa}.`;
+    responder('confirmar', false, { mensagem, erros: [{ Arquivo: 'detalhamento', Campo: id, Mensagem: mensagem }] });
+    assert.equal(foco, id);
+    assert.equal(campo.getAttribute('aria-invalid'), 'true');
+    assert.equal(campo.getAttribute('aria-errormessage'), 'erro');
+    assert.equal($('erro').textContent, mensagem);
+    disparar($(id === 'limite' ? 'folga' : 'limite'), 'input');
+    assert.equal($('erro').hidden, false, 'editar outro ajuste não corrige o valor inválido');
+    campo.value = anterior;
+    disparar(campo, 'input');
+    assert.equal(campo.hasAttribute('aria-invalid'), false);
+    assert.equal(campo.hasAttribute('aria-errormessage'), false);
+    assert.equal($('erro').hidden, true);
+  }
+});
+
 test('Voltar mantém o formulário até a resposta, preserva edições na recusa e limpa ao trocar de disciplina', () => {
   const listaAnterior = listas()[0];
   alterar(listaAnterior, '2');
@@ -223,6 +251,7 @@ test('Voltar mantém o formulário até a resposta, preserva edições na recusa
   clicar('btn-voltar');
   responder('voltarDisciplina', true, { dados: etapaInicial });
   assert.equal(focalizouPpci, true);
+  assert.equal($('disciplina').textContent, '');
   assert.equal($('etapa-disciplina').hidden, false);
   assert.equal($('etapa-configuracao').hidden, true);
   assert.equal($('erro').hidden, true);
@@ -231,7 +260,8 @@ test('Voltar mantém o formulário até a resposta, preserva edições na recusa
 
   clicar('btn-hidrossanitario');
   const grupoHidro = { chave: 'AF|pipe', rotulo: 'Água fria · DN', escolhido: '73', tipos: [{ id: '73', rotulo: 'Hidro / DN' }] };
-  responder('selecionarDisciplina', true, { dados: { ...coleta, disciplina: 'hidrossanitario', grupos: [grupoHidro] } });
+  responder('selecionarDisciplina', true, { dados: { ...coleta, vista: 'Pavimento 2', disciplina: 'hidrossanitario', grupos: [grupoHidro] } });
+  assert.equal($('disciplina').textContent, ' · Hidrossanitário');
   assert.equal($('etapa-configuracao').hidden, false);
   assert.deepEqual(listas()[0].children.map(opcao => opcao.textContent), ['Não incluir', 'Hidro / DN']);
   clicar('btn-calcular');

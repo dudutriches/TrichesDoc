@@ -6,6 +6,7 @@
   <title>Prévia do Detalhamento Automático</title>
   <link rel="stylesheet" href="../comum/tema.css">
   <link rel="stylesheet" href="../comum/janela.css">
+  <link rel="stylesheet" href="previa.css">
 </head>
 <body>
   <div class="faixa-topo"></div>
@@ -17,16 +18,16 @@
     </div>
   </header>
   <main class="conteudo">
-    <p id="resumo" class="cartao" aria-live="polite" hidden></p>
-    <p id="erro" class="aviso aviso-erro" role="alert" hidden></p>
-    <section id="bloco-avisos" class="cartao" hidden>
-      <h2 class="cartao-titulo">Avisos</h2>
+    <p id="contexto" hidden></p>
+    <p id="resumo" aria-live="polite" hidden></p>
+    <p id="sem-tags" hidden>Nenhuma tag nova foi criada. Confira o escopo e os identificadores selecionados.</p>
+    <section id="bloco-avisos" aria-label="Avisos" hidden>
       <div id="avisos"></div>
     </section>
-    <section id="bloco-linhas" class="cartao" hidden>
-      <h2 class="cartao-titulo">Pendências e itens ignorados</h2>
+    <section id="bloco-linhas" hidden>
+      <h2 id="titulo-pendencias">Pendências</h2>
       <div class="tabela-rolagem">
-        <table>
+        <table aria-labelledby="titulo-pendencias">
           <thead>
             <tr><th scope="col">Elemento</th><th scope="col">Motivo</th><th scope="col">Ação</th></tr>
           </thead>
@@ -34,7 +35,19 @@
         </table>
       </div>
     </section>
+    <details id="bloco-ignorados" hidden>
+      <summary id="titulo-ignorados">Ignorados na coleta</summary>
+      <div class="tabela-rolagem">
+        <table aria-labelledby="titulo-ignorados">
+          <thead>
+            <tr><th scope="col">Elemento</th><th scope="col">Motivo</th><th scope="col">Ação</th></tr>
+          </thead>
+          <tbody id="linhas-ignoradas"></tbody>
+        </table>
+      </div>
+    </details>
   </main>
+  <p id="erro" class="aviso aviso-erro" role="alert" hidden></p>
   <footer class="rodape">
     <div class="rodape-textos"><span id="versao" class="versao"></span></div>
     <button type="button" id="btn-descartar" class="botao botao-secundario">Fechar</button>

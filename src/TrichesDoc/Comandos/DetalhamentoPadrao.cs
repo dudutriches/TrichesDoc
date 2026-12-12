@@ -108,7 +108,7 @@ namespace TrichesDoc.Comandos
                         relogio.Stop();
                         relogioPrevia.Stop();
                         Registrar($"prévia · atualização_vista_ms={relogio.ElapsedMilliseconds} tempo_total_ms={relogioPrevia.ElapsedMilliseconds}");
-                        if (JanelaResultadoDetalhamento.Mostrar(app.MainWindowHandle, uidoc, resultado, configuracao.Coleta.Ignorados) &&
+                        if (JanelaResultadoDetalhamento.Mostrar(app.MainWindowHandle, uidoc, resultado, configuracao) &&
                             resultado.Criadas.Count > 0)
                         {
                             if (grupo.Assimilate() != TransactionStatus.Committed)

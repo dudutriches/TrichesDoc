@@ -14,7 +14,7 @@ body {
   padding: 0 12px 0 18px;
   flex: none;
 }
-.cabecalho-titulo { margin: 0; font-size: 16px; font-weight: 600; }
+.cabecalho-titulo { margin: 0; font-size: 18px; font-weight: 600; }
 .cabecalho-acoes { display: flex; gap: 4px; }
 .conteudo { flex: 1; min-height: 0; padding: 4px 18px 6px; overflow-y: auto; }
 .selecao { max-width: 100%; }
@@ -40,6 +40,7 @@ tbody tr:last-child td { border-bottom: 0; }
 }
 .rodape-textos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rodape .versao { flex: none; text-align: left; }
+.rodape .botao { flex-shrink: 0; }
 .rodape-log { color: var(--texto-secundario); font-size: 11px; overflow-wrap: anywhere; user-select: text; }
 
 /* Conferência antes da geração: nomes em destaque, origem ao lado e ações sempre visíveis. */

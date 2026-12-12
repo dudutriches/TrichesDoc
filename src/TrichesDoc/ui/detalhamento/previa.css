@@ -1,0 +1,43 @@
+#contexto, #sem-tags {
+  margin: 0 0 6px;
+  color: var(--texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+#resumo {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#titulo-pendencias, summary {
+  margin: 12px 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+summary:hover { color: var(--azul); }
+
+table { background: var(--cartao); font-size: 13px; }
+th, td { vertical-align: middle; }
+th:first-child, td:first-child, th:last-child, td:last-child {
+  width: 1%;
+  white-space: nowrap;
+}
+th:last-child, td:last-child { text-align: right; }
+td .botao { white-space: nowrap; padding: 5px 10px; }
+tbody tr:is(:hover, :focus-within) { background: var(--realce); }
+
+#erro {
+  flex: none;
+  max-height: 22vh;
+  overflow: auto;
+  margin: 4px 18px 8px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

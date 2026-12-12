@@ -26,11 +26,19 @@ export function iniciar() {
   let coleta = null;
   let pendente = null;
   let controleComFoco = null;
+  let campoInvalido = null;
   let escolhas = new Map();
   let escuro = true;
   let temaPendente = false;
 
-  function definirErro(mensagem = '') {
+  function definirErro(mensagem = '', idCampo) {
+    campoInvalido?.removeAttribute('aria-invalid');
+    campoInvalido?.removeAttribute('aria-errormessage');
+    campoInvalido = camposNumericos.find(campo => campo.id === idCampo);
+    if (campoInvalido) {
+      campoInvalido.setAttribute('aria-invalid', 'true');
+      campoInvalido.setAttribute('aria-errormessage', 'erro');
+    }
     $('erro').textContent = mensagem;
     $('erro').hidden = mensagem === '';
   }
@@ -57,6 +65,7 @@ export function iniciar() {
     status.textContent = !carregado ? 'Carregando…' : {
       selecionarDisciplina: 'Preparando a configuração…',
       filtrar: 'Atualizando a coleta…',
+      confirmar: 'Preparando a prévia…',
     }[pendente] ?? '';
     status.hidden = status.textContent === '';
   }
@@ -68,6 +77,7 @@ export function iniciar() {
 
   function mostrarColeta(dados) {
     coleta = dados;
+    $('disciplina').textContent = dados.disciplina === 'ppci' ? ' · PPCI' : ' · Hidrossanitário';
     $('vista').textContent = `${dados.vista} · 1:${dados.escala}`;
     const opcoesEscopo = [el('option', { value: 'false', texto: 'Toda a vista ativa' })];
     if (dados.quantidadeSelecao > 0) {
@@ -94,7 +104,7 @@ export function iniciar() {
       valor: grupo.escolhido,
       aoMudar: valor => {
         escolhas.set(grupo.chave, valor);
-        definirErro();
+        if (!campoInvalido) definirErro();
       },
     })));
     $('bloco-grupos').hidden = dados.grupos.length === 0;
@@ -106,6 +116,7 @@ export function iniciar() {
       return;
     }
     coleta = null;
+    $('disciplina').textContent = '';
     escolhas.clear();
     escopo.replaceChildren();
     $('grupos').replaceChildren();
@@ -156,7 +167,7 @@ export function iniciar() {
     atualizarControles();
   });
 
-  aoReceber('resultado', ({ cmd, ok, mensagem, dados }) => {
+  aoReceber('resultado', ({ cmd, ok, mensagem, dados, erros }) => {
     if (cmd === 'tema' && temaPendente) {
       temaPendente = false;
       if (ok) {
@@ -174,10 +185,11 @@ export function iniciar() {
     } else if (cmd === 'selecionarDisciplina' || cmd === 'voltarDisciplina') {
       if (ok) mostrarEtapa(dados);
     } else if (ok) return; // A confirmação ou o cancelamento bem-sucedido fecha a janela.
-    if (!ok) definirErro(mensagem || 'Não foi possível concluir a operação.');
+    if (!ok) definirErro(mensagem || 'Não foi possível concluir a operação.', erros?.[0]?.Campo);
     pendente = null;
     atualizarControles();
-    if (controleComFoco) {
+    if (campoInvalido) campoInvalido.focus();
+    else if (controleComFoco) {
       if (ok && cmd === 'selecionarDisciplina') escopo.focus();
       else if (ok && cmd === 'voltarDisciplina') botoesDisciplina[disciplinaAnterior]?.focus();
       else controleComFoco.focus();
@@ -202,7 +214,9 @@ export function iniciar() {
   document.addEventListener('focusin', ({ target }) => {
     if (target !== controleComFoco && target !== document.body) controleComFoco = null;
   });
-  for (const campo of camposNumericos) campo.addEventListener('input', () => definirErro());
+  for (const campo of camposNumericos) campo.addEventListener('input', () => {
+    if (!campoInvalido || campo === campoInvalido) definirErro();
+  });
   $('btn-calcular').addEventListener('click', confirmar);
   $('btn-cancelar').addEventListener('click', cancelar);
   $('btn-fechar').replaceChildren(icone('fechar', 18));

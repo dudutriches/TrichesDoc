@@ -94,11 +94,10 @@ namespace TrichesDoc.Janelas
                 if (configuracao == null) return ResultadoOperacao.Falha("Escolha o tipo de detalhamento primeiro.");
                 if (!configuracao.TentarLerEscolhas(mensagem["escolhas"], out var escolhas))
                     return ResultadoOperacao.Falha("As escolhas de identificadores não correspondem aos grupos atuais.");
-                string erro = configuracao.Confirmar(Texto(mensagem["afastamento"]), Texto(mensagem["folga"]),
+                var resultado = configuracao.Confirmar(Texto(mensagem["afastamento"]), Texto(mensagem["folga"]),
                     Texto(mensagem["limite"]), escolhas);
-                if (erro != null) return ResultadoOperacao.Falha(erro);
-                fechar = true;
-                return ResultadoOperacao.Sucesso();
+                if (resultado.Ok) fechar = true;
+                return resultado;
             });
 
             try
@@ -150,9 +149,9 @@ namespace TrichesDoc.Janelas
 
             var rodape = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
             var medidas = new WrapPanel();
-            medidas.Children.Add(Campo("Afastamento no papel (mm)", afastamento));
-            medidas.Children.Add(Campo("Folga no papel (mm)", folga));
-            medidas.Children.Add(Campo("Máximo de tags", limite));
+            medidas.Children.Add(Campo("Afastamento no papel (0,5 a 30 mm)", afastamento));
+            medidas.Children.Add(Campo("Folga no papel (0,5 a 5 mm)", folga));
+            medidas.Children.Add(Campo("Máximo de tags (1 a 250)", limite));
             rodape.Children.Add(medidas);
             rodape.Children.Add(erro);
             var botoes = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -277,9 +276,15 @@ namespace TrichesDoc.Janelas
 
         private void Confirmar()
         {
-            string mensagem = configuracao.Confirmar(afastamento.Text, folga.Text, limite.Text, EscolhasAtuais());
-            if (mensagem == null) DialogResult = true;
-            else erro.Text = mensagem;
+            var resultado = configuracao.Confirmar(afastamento.Text, folga.Text, limite.Text, EscolhasAtuais());
+            if (resultado.Ok) { DialogResult = true; return; }
+            erro.Text = resultado.Mensagem;
+            switch (resultado.Erros.FirstOrDefault()?.Campo)
+            {
+                case nameof(afastamento): afastamento.Focus(); break;
+                case nameof(folga): folga.Focus(); break;
+                case nameof(limite): limite.Focus(); break;
+            }
         }
 
         private static string Texto(JToken token) => token?.Type == JTokenType.String ? (string)token : null;

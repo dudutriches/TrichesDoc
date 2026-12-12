@@ -19,7 +19,9 @@ function carregar(alteracoes = {}) {
     tipo: 'carregar',
     dados: {
       criadas: 1, pendencias: 1, ignorados: 1, avisos: ['Calibração indisponível.'],
-      linhas: [{ id: idLongo, motivo: 'A chamada cruzaria a tubulação.' }, { id: null, motivo: 'Veja a faixa da vista.' }],
+      contexto: 'PPCI · Pavimento térreo · 1:50 · Toda a vista ativa',
+      linhas: [{ id: idLongo, motivo: 'A chamada cruzaria a tubulação.' }],
+      linhasIgnoradas: [{ id: null, motivo: 'Veja a faixa da vista.' }],
       preferencias: { IsDarkTheme: false }, versao: 'TrichesDoc 1.0.0',
       ...alteracoes,
     },
@@ -32,6 +34,16 @@ test('prévia mostra as ações certas e envia decisões distintas ao Revit', ()
   carregar();
 
   assert.equal($('resumo').textContent, '1 tag nova · 1 pendência · 1 ignorado na coleta');
+  assert.equal($('contexto').textContent, 'PPCI · Pavimento térreo · 1:50 · Toda a vista ativa');
+  assert.equal($('btn-aplicar').textContent, 'Aplicar 1 tag');
+  assert.equal($('btn-fechar').getAttribute('aria-label'), 'Descartar prévia');
+  assert.equal($('bloco-ignorados').open, false);
+  assert.equal($('bloco-ignorados').hidden, false);
+  assert.equal($('linhas-ignoradas').children.length, 0);
+  $('bloco-ignorados').open = true;
+  disparar($('bloco-ignorados'), 'toggle');
+  assert.equal($('linhas-ignoradas').children.length, 1);
+  assert.equal(encontrarTodos($('linhas-ignoradas'), porTag('button')).length, 0);
   assert.equal($('versao').textContent, 'TrichesDoc 1.0.0');
   assert.equal(documento.documentElement.getAttribute('data-tema'), 'claro');
   assert.equal($('bloco-avisos').hidden, false);
@@ -56,7 +68,11 @@ test('prévia mostra as ações certas e envia decisões distintas ao Revit', ()
   assert.deepEqual(enviados.at(-1), { cmd: 'descartar' });
   despachar({ tipo: 'resultado', cmd: 'descartar', ok: false, mensagem: 'Não foi possível fechar.' });
 
-  carregar({ criadas: 0, pendencias: 0, ignorados: 0, avisos: [], linhas: [] });
+  carregar({ criadas: 0, pendencias: 0, ignorados: 0, avisos: [], linhas: [], linhasIgnoradas: [] });
+  assert.equal($('bloco-ignorados').hidden, true);
+  assert.equal($('sem-tags').hidden, false);
+  assert.equal($('btn-fechar').getAttribute('aria-label'), 'Fechar');
+  assert.equal($('erro').hidden, true);
   assert.equal($('btn-aplicar').hidden, true);
   assert.equal($('btn-descartar').textContent, 'Fechar');
   assert.equal($('bloco-linhas').hidden, true);
@@ -67,4 +83,20 @@ test('prévia mostra as ações certas e envia decisões distintas ao Revit', ()
   assert.equal(enviados.length, antes, 'Enter fora de um controle não confirma');
   disparar(documento, 'keydown', { key: 'Escape' });
   assert.deepEqual(enviados.at(-1), { cmd: 'descartar' });
+});
+
+test('itens ignorados com ID mantêm a ação Localizar, mesmo sem pendências', () => {
+  carregar({ criadas: 12, pendencias: 0, linhas: [], linhasIgnoradas: [{ id: idLongo, motivo: 'Já identificado.' }] });
+  assert.equal($('btn-aplicar').textContent, 'Aplicar 12 tags');
+  assert.equal($('bloco-linhas').hidden, true);
+  assert.equal($('titulo-ignorados').textContent, 'Ignorados na coleta (1)');
+  const bloco = $('bloco-ignorados');
+  for (const aberto of [true, false, true]) {
+    bloco.open = aberto;
+    disparar(bloco, 'toggle');
+  }
+  const botoes = encontrarTodos($('linhas-ignoradas'), porTag('button'));
+  assert.equal(botoes.length, 1);
+  disparar(botoes[0], 'click');
+  assert.deepEqual(enviados.at(-1), { cmd: 'localizar', id: idLongo });
 });
