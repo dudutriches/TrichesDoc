@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using TrichesDoc.Core.Infra;
 
@@ -21,11 +23,8 @@ namespace TrichesDoc.Plotagem
             return Dispositivo.IsMatch(nome) ? "_" + nome : nome;
         }
 
-        // O Revit pode produzir XRefs e PCP junto com o DWG.
-        // Publicar o diretório inteiro preserva os caminhos relativos dessas referências.
         internal static string Exportar(string pasta, string nome, string extensao, Func<string, bool> gravar, string pastaConjunto = null)
         {
-            if (extensao == ".dwg") pastaConjunto = nome;
             VerificarDisponivel(Path.Combine(pasta, nome + extensao));
             if (pastaConjunto != null) VerificarDisponivel(Path.Combine(pasta, pastaConjunto));
             return Publicar(pasta, nome, temporaria =>
@@ -49,6 +48,11 @@ namespace TrichesDoc.Plotagem
 
                 string arquivo = Path.Combine(pasta, nome + extensao);
                 VerificarDisponivel(arquivo);
+                if (string.Equals(extensao, ".dwg", StringComparison.OrdinalIgnoreCase))
+                {
+                    PublicarDwg(temporaria, pasta, principal, arquivo);
+                    return Path.GetFileName(arquivo);
+                }
                 if (pastaConjunto != null && Directory.EnumerateFileSystemEntries(temporaria).Skip(1).Any())
                 {
                     string conjunto = Path.Combine(pasta, pastaConjunto);
@@ -69,6 +73,61 @@ namespace TrichesDoc.Plotagem
                     Log.Erro("Plotter não conseguiu limpar a pasta temporária " + temporaria, ex);
                 }
             }
+        }
+
+        // Manter os caminhos relativos de PCP, XRefs e imagens sem criar uma pasta por folha.
+        // Validar o conjunto primeiro. O DWG principal só aparece quando todas as dependências existem.
+        private static void PublicarDwg(string temporaria, string pasta, string principal, string arquivo)
+        {
+            var novos = new List<(string Origem, string Destino, bool Pasta)>();
+            foreach (string origem in Directory.EnumerateFileSystemEntries(temporaria))
+            {
+                if (string.Equals(origem, principal, StringComparison.OrdinalIgnoreCase)) continue;
+                string destino = Path.Combine(pasta, Path.GetFileName(origem));
+                // Várias pranchas podem usar a mesma imagem externa. Nunca renomear uma referência.
+                if (File.Exists(destino) && File.Exists(origem) && MesmoConteudo(origem, destino)) continue;
+                if (File.Exists(destino) || Directory.Exists(destino))
+                    throw new IOException($"Já existe um arquivo auxiliar diferente no destino: {Path.GetFileName(origem)}. Escolha outra pasta.");
+                novos.Add((origem, destino, Directory.Exists(origem)));
+            }
+
+            int publicados = 0;
+            try
+            {
+                foreach (var item in novos)
+                {
+                    if (item.Pasta) Directory.Move(item.Origem, item.Destino);
+                    else File.Move(item.Origem, item.Destino);
+                    publicados++;
+                }
+                File.Move(principal, arquivo);
+            }
+            catch
+            {
+                // Outra gravação pode ter ocupado o destino após a verificação inicial.
+                while (publicados > 0)
+                {
+                    var item = novos[--publicados];
+                    try
+                    {
+                        if (item.Pasta) Directory.Move(item.Destino, item.Origem);
+                        else File.Move(item.Destino, item.Origem);
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    {
+                        Log.Erro("Plotter não conseguiu reverter a publicação de " + item.Destino, ex);
+                    }
+                }
+                throw;
+            }
+        }
+
+        private static bool MesmoConteudo(string origem, string destino)
+        {
+            using (var a = File.OpenRead(origem))
+            using (var b = File.OpenRead(destino))
+            using (var sha = SHA256.Create())
+                return a.Length == b.Length && sha.ComputeHash(a).SequenceEqual(sha.ComputeHash(b));
         }
 
         private static void VerificarDisponivel(string destino)

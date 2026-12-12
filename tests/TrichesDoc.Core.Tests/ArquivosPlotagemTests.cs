@@ -78,8 +78,59 @@ namespace TrichesDoc.Core.Tests
                 File.WriteAllText(Path.Combine(temp, "A1-planta.dwg"), "xref");
                 return true;
             });
-            Assert.Equal(Path.Combine("A1", "A1.dwg"), resultado);
-            Assert.True(File.Exists(Path.Combine(pasta, "A1", "A1-planta.dwg")));
+            Assert.Equal("A1.dwg", resultado);
+            Assert.Equal("xref", File.ReadAllText(Path.Combine(pasta, "A1-planta.dwg")));
+            Assert.Empty(Directory.GetDirectories(pasta));
+        }
+
+        [Fact]
+        public void LoteDwgPublicaAoLadoDosPdfsComPcpEImagemCompartilhada()
+        {
+            foreach (string nome in new[] { "A1", "A2" })
+            {
+                File.WriteAllText(Path.Combine(pasta, nome + ".pdf"), "PDF");
+                var relativo = ArquivosPlotagem.Exportar(pasta, nome, ".dwg", temp =>
+                {
+                    File.WriteAllText(Path.Combine(temp, nome + ".dwg"), nome);
+                    File.WriteAllText(Path.Combine(temp, nome + ".pcp"), "pcp");
+                    File.WriteAllText(Path.Combine(temp, "logo.png"), "selo");
+                    return true;
+                });
+                Assert.Equal(nome + ".dwg", relativo);
+                Assert.Equal(nome, File.ReadAllText(Path.Combine(pasta, relativo)));
+            }
+            Assert.Empty(Directory.GetDirectories(pasta));
+            Assert.Equal(7, Directory.GetFiles(pasta).Length);
+            Assert.Equal("selo", File.ReadAllText(Path.Combine(pasta, "logo.png")));
+        }
+
+        [Fact]
+        public void ConflitoDeAuxiliarPreservaDestinoESuspendeApenasAFolhaAtual()
+        {
+            File.WriteAllText(Path.Combine(pasta, "logo.png"), "anterior");
+            var erro = Assert.Throws<IOException>(() => ArquivosPlotagem.Exportar(pasta, "Folha", ".dwg", temp =>
+            {
+                File.WriteAllText(Path.Combine(temp, "Folha.dwg"), "novo");
+                File.WriteAllText(Path.Combine(temp, "Folha.pcp"), "pcp");
+                File.WriteAllText(Path.Combine(temp, "logo.png"), "alterado");
+                return true;
+            }));
+            Assert.Contains("logo.png", erro.Message);
+            Assert.Equal("anterior", File.ReadAllText(Assert.Single(Directory.GetFileSystemEntries(pasta))));
+        }
+
+        [Fact]
+        public void PastaDeExportacaoAntigaNaoImpedePublicacaoNaRaiz()
+        {
+            var anterior = Directory.CreateDirectory(Path.Combine(pasta, "A1")).FullName;
+            File.WriteAllText(Path.Combine(anterior, "A1.dwg"), "antigo");
+            ArquivosPlotagem.Exportar(pasta, "A1", ".dwg", temp =>
+            {
+                File.WriteAllText(Path.Combine(temp, "A1.dwg"), "novo");
+                return true;
+            });
+            Assert.Equal("antigo", File.ReadAllText(Path.Combine(anterior, "A1.dwg")));
+            Assert.Equal("novo", File.ReadAllText(Path.Combine(pasta, "A1.dwg")));
         }
 
         [Fact]

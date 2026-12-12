@@ -4,12 +4,10 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
-using System.Text;
 using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
-using Exception = System.Exception;
 
 [assembly: CommandClass(typeof(TrichesDoc.Cad.IncorporarImagens))]
 
@@ -20,33 +18,42 @@ namespace TrichesDoc.Cad
         [CommandMethod("TRICHESDOCINCORPORAR")]
         public void Executar()
         {
+            string lote = Environment.GetEnvironmentVariable("TRICHESDOC_DWG_LOTE");
+            if (!string.IsNullOrWhiteSpace(lote))
+            {
+                try
+                {
+                    using (var cad = new AutoCadOle(Path.Combine(lote, "sessao.cad")))
+                        CanalLoteDwg.Atender(lote, Environment.GetEnvironmentVariable("TRICHESDOC_DWG_PAI"),
+                            (entrada, saida, raiz) => Converter(entrada, saida, raiz, cad), () => cad.Reiniciar);
+                }
+                catch (System.Exception ex)
+                {
+                    // A perda do canal encerra o comando e deixa o script fechar o Core Console.
+                    Console.Error.WriteLine("Falha na comunicação com a fila do Plotter. " + ex);
+                }
+                return;
+            }
+
+            // Continuar atendendo chamadas avulsas do script de incorporação.
             string recibo = Environment.GetEnvironmentVariable("TRICHESDOC_DWG_RECIBO");
             if (string.IsNullOrWhiteSpace(recibo)) return;
-            var linhas = new List<string>();
-            try
+            var linhas = CanalLoteDwg.Executar(() =>
             {
                 string entrada = Environment.GetEnvironmentVariable("TRICHESDOC_DWG_ENTRADA")
                     ?? Application.DocumentManager.MdiActiveDocument.Database.Filename;
                 string saida = Environment.GetEnvironmentVariable("TRICHESDOC_DWG_SAIDA");
-                if (!Path.IsPathRooted(saida) || File.Exists(saida))
-                    throw new IOException("O DWG de saída deve ser um arquivo novo com caminho absoluto.");
-                var imagens = Converter(Path.GetFullPath(entrada), saida);
-                linhas.Add("OK");
-                linhas.AddRange(imagens);
-            }
-            catch (Exception ex)
-            {
-                linhas.Add("ERRO");
-                linhas.Add(ex.Message);
-                linhas.Add(ex.ToString());
-            }
-            using (var stream = new FileStream(recibo, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
-                foreach (string linha in linhas) writer.WriteLine(linha);
+                using (var cad = new AutoCadOle(recibo + ".cad"))
+                    return Converter(Path.GetFullPath(entrada), saida, Environment.GetEnvironmentVariable("TRICHESDOC_DWG_PASTA"), cad);
+            });
+            CanalLoteDwg.Publicar(recibo, linhas);
         }
 
-        private static IReadOnlyCollection<string> Converter(string entrada, string saida)
+        private static IReadOnlyCollection<string> Converter(string entrada, string saida, string raiz, AutoCadOle cad)
         {
+            if (!Path.IsPathRooted(saida) || File.Exists(saida))
+                throw new IOException("O DWG de saída deve ser um arquivo novo com caminho absoluto.");
+            raiz = raiz ?? Path.GetDirectoryName(entrada);
             var imagens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var insercoes = new Dictionary<string, InsercaoOle>(StringComparer.OrdinalIgnoreCase);
             var faixas = new Dictionary<string, FaixaBitmap[]>(StringComparer.OrdinalIgnoreCase);
@@ -77,7 +84,6 @@ namespace TrichesDoc.Cad
                             var ordem = (DrawOrderTable)tr.GetObject(bloco.DrawOrderTableId, OpenMode.ForRead);
                             rasters.AddRange(ordem.GetFullDrawOrder(0).Cast<ObjectId>().Where(EhImagem));
                         }
-                        string raiz = Environment.GetEnvironmentVariable("TRICHESDOC_DWG_PASTA") ?? Path.GetDirectoryName(entrada);
                         var visitados = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { entrada };
                         foreach (var externa in InsercoesXref.Coletar(tr, tabela, entrada, raiz, temporaria, visitados))
                         {
@@ -120,7 +126,7 @@ namespace TrichesDoc.Cad
                 {
                     DxfBitmapOle.GravarDesenho(baseDxf, finalDxf, insercoes);
                     string conferencia = Path.Combine(temporaria, "conferencia.dxf");
-                    AutoCadOle.GravarEConferir(finalDxf, candidato, conferencia, versao, insercoes.Keys);
+                    cad.GravarEConferir(finalDxf, candidato, conferencia, versao, insercoes.Keys);
                     VerificadorOle.Conferir(conferencia, insercoes);
                 }
                 File.Move(candidato, saida);

@@ -32,8 +32,13 @@ namespace TrichesDoc.Plotagem
                     var pedido = JanelaPlotter.Escolher(ui.MainWindowHandle, ListarItens(doc), setups, doc.Title,
                         new ParametrosNomeRevit(doc), presetsIfc, recursos => estilo = recursos);
                     if (pedido == null) return algumSucesso ? Result.Succeeded : Result.Cancelled;
-                    var fila = new JanelaFilaPlotter(ui.MainWindowHandle, estilo, pedido, saida => Gerar(doc, pedido, saida));
-                    fila.Mostrar();
+                    JanelaFilaPlotter fila;
+                    using (var cad = new IncorporarImagensDwg())
+                    {
+                        fila = new JanelaFilaPlotter(ui.MainWindowHandle, estilo, pedido, saida => Gerar(doc, pedido, saida, cad));
+                        fila.FilaParada += cad.Encerrar;
+                        fila.Mostrar();
+                    }
                     var lote = fila.Resultado();
                     Registrar(doc, pedido, lote);
                     algumSucesso |= lote.Sucessos > 0;
@@ -118,12 +123,15 @@ namespace TrichesDoc.Plotagem
         {
             pedido.Validar();
             var lote = new Resultado();
-            foreach (var saida in pedido.Planejar())
+            using (var cad = new IncorporarImagensDwg())
             {
-                try { lote.Incluir(saida.Formato, Gerar(doc, pedido, saida)); }
-                catch (IfcPublicadoComAvisoException ex) { lote.Incluir(saida.Formato, ex.Arquivo); lote.Detalhes.Add(ex.Message); }
-                catch (Autodesk.Revit.Exceptions.OperationCanceledException) { lote.Cancelado = true; break; }
-                catch (Exception ex) { lote.Falhou(saida.Nome + " (" + saida.Formato + "): " + ex.Message); }
+                foreach (var saida in pedido.Planejar())
+                {
+                    try { lote.Incluir(saida.Formato, Gerar(doc, pedido, saida, cad)); }
+                    catch (IfcPublicadoComAvisoException ex) { lote.Incluir(saida.Formato, ex.Arquivo); lote.Detalhes.Add(ex.Message); }
+                    catch (Autodesk.Revit.Exceptions.OperationCanceledException) { lote.Cancelado = true; break; }
+                    catch (Exception ex) { lote.Falhou(saida.Nome + " (" + saida.Formato + "): " + ex.Message); }
+                }
             }
             Registrar(doc, pedido, lote);
             return lote;
@@ -136,7 +144,7 @@ namespace TrichesDoc.Plotagem
             doc.Application.WriteJournalComment(resumo + (lote.Falhas > 0 ? " | " + lote.PrimeiraFalha + " | log=" + Log.ArquivoDeHoje : ""), true);
         }
 
-        private static string Gerar(Document doc, PedidoPlotagem pedido, SaidaPlotagem saida)
+        private static string Gerar(Document doc, PedidoPlotagem pedido, SaidaPlotagem saida, IncorporarImagensDwg cad)
         {
             string nome = saida.Nome;
             var ids = saida.Itens.Select(i => new ElementId(i.Id)).ToList();
@@ -160,7 +168,7 @@ namespace TrichesDoc.Plotagem
                                 if (opcoes == null) throw new InvalidOperationException("Configuração DWG indisponível.");
                                 opcoes.MergedViews = pedido.MesclarDwg;
                                 if (!doc.Export(pasta, nome, ids, opcoes)) return false;
-                                if (pedido.Regras.Dwg.IncorporarImagens) IncorporarImagensDwg.Processar(pasta);
+                                if (pedido.Regras.Dwg.IncorporarImagens) cad.Processar(pasta);
                                 return true;
                             }
                         });

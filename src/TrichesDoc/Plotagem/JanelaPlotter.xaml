@@ -20,6 +20,8 @@
             <SolidColorBrush x:Key="AcaoForte" Color="#2464BD"/>
             <SolidColorBrush x:Key="BordaControle" Color="#6B7079"/>
             <SolidColorBrush x:Key="AzulSuave" Color="#243B82F6"/>
+            <SolidColorBrush x:Key="FundoConcluido" Color="#163D2C"/>
+            <SolidColorBrush x:Key="FundoConcluidoSelecionado" Color="#215D40"/>
             <SolidColorBrush x:Key="CorPdf" Color="#FF8C89"/>
             <SolidColorBrush x:Key="CorDwg" Color="#7BB8FF"/>
             <SolidColorBrush x:Key="CorIfc" Color="#CD9DFF"/>
@@ -41,6 +43,8 @@
             <SolidColorBrush x:Key="AcaoForte" Color="#2464BD"/>
             <SolidColorBrush x:Key="BordaControle" Color="#7D838C"/>
             <SolidColorBrush x:Key="AzulSuave" Color="#1F1D4ED8"/>
+            <SolidColorBrush x:Key="FundoConcluido" Color="#D9F5E3"/>
+            <SolidColorBrush x:Key="FundoConcluidoSelecionado" Color="#AAE6BF"/>
             <SolidColorBrush x:Key="CorPdf" Color="#AF3029"/>
             <SolidColorBrush x:Key="CorDwg" Color="#185BA5"/>
             <SolidColorBrush x:Key="CorIfc" Color="#7144A4"/>
