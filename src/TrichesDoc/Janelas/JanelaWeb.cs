@@ -27,23 +27,24 @@ namespace TrichesDoc.Janelas
         private static readonly LimpezaCacheWeb LimpezaCache = new LimpezaCacheWeb();
 
         private readonly Microsoft.Web.WebView2.Wpf.WebView2 _web;
-        private readonly RoteadorMensagens _roteador;
-        private readonly JObject _cargaInicial;
+        private readonly FilaMensagensWeb _mensagens;
         private readonly string _paginaRelativa;
         private readonly string _pastaVersao;
         private readonly string _pastaPerfil;
-        private bool _fechada;
 
         private JanelaWeb(string titulo, string paginaRelativa, double largura, double altura,
             RoteadorMensagens roteador, JObject cargaInicial, string pastaPerfil = null,
             double? larguraMinima = null, double? alturaMinima = null)
         {
-            _roteador = roteador ?? throw new ArgumentNullException(nameof(roteador));
-            _cargaInicial = cargaInicial ?? new JObject();
+            cargaInicial ??= new JObject();
+            _mensagens = new FilaMensagensWeb(roteador, cargaInicial, Enviar, () =>
+            {
+                if (DeveFechar?.Invoke() == true) Close();
+            });
             _paginaRelativa = (paginaRelativa ?? "").Replace('\\', '/').TrimStart('/');
             _pastaVersao = Caminhos.PastaVersao;
             _pastaPerfil = pastaPerfil ?? Caminhos.PastaWebView2;
-            bool escuro = (bool?)_cargaInicial.SelectToken("dados.preferencias.IsDarkTheme") ?? true;
+            bool escuro = (bool?)cargaInicial.SelectToken("dados.preferencias.IsDarkTheme") ?? true;
 
             // Cabe na área de trabalho (notebook 1366x768 a 125 %: ~580 DIP de altura); o tamanho pedido vale quando couber.
             largura = Math.Min(largura, SystemParameters.WorkArea.Width);
@@ -141,11 +142,14 @@ namespace TrichesDoc.Janelas
             PrepararLoader(_pastaVersao);
 
             CoreWebView2Environment ambiente = await CoreWebView2Environment.CreateAsync(userDataFolder: _pastaPerfil);
-            if (_fechada) return;
+            if (_mensagens.Fechada) return;
             await _web.EnsureCoreWebView2Async(ambiente);
-            if (_fechada) return;
+            if (_mensagens.Fechada) return;
 
             CoreWebView2 core = _web.CoreWebView2;
+#if !DEBUG
+            core.Settings.AreDevToolsEnabled = false;
+#endif
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.IsZoomControlEnabled = false;
@@ -177,38 +181,24 @@ namespace TrichesDoc.Janelas
             {
                 Log.Erro("Não foi possível limpar o cache do WebView2.", ex);
             }
-            if (_fechada) return;
+            if (_mensagens.Fechada) return;
             core.Navigate(Origem + _paginaRelativa);
         }
 
-        private void AoReceberMensagem(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+        private async void AoReceberMensagem(object sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
-            string origem = e.Source ?? "";
-            if (!origem.StartsWith(Origem, StringComparison.OrdinalIgnoreCase)) return;
-            string json = e.WebMessageAsJson;
-            // O manipulador pode interagir com as janelas do Revit. Execute fora do evento do WebView2.
-            Dispatcher.BeginInvoke(new Action(() => Processar(json)));
-        }
-
-        private async void Processar(string json)
-        {
-            if (_fechada) return;
+            if (_mensagens.Fechada) return;
             try
             {
-                var mensagem = RoteadorMensagens.LerMensagem(json);
-                if (mensagem.Comando == "pronto")
-                {
-                    Enviar(_cargaInicial);
-                    return;
-                }
-                JObject resposta = await _roteador.DespacharLidaAsync(mensagem);
-                if (_fechada) return;
-                Enviar(resposta);
-                if (DeveFechar != null && DeveFechar()) Close();
+                string origem = e.Source ?? "";
+                if (!origem.StartsWith(Origem, StringComparison.OrdinalIgnoreCase)) return;
+                string json = e.WebMessageAsJson;
+                // Execute fora do evento do WebView2 para que o comando possa abrir janelas do Revit.
+                await Dispatcher.InvokeAsync<Task>(() => _mensagens.ReceberAsync(json)).Task.Unwrap();
             }
             catch (Exception ex)
             {
-                Log.Erro("Falha ao tratar a mensagem da página.", ex);
+                Log.Erro("Falha ao receber a mensagem da página.", ex);
             }
         }
 
@@ -219,7 +209,7 @@ namespace TrichesDoc.Janelas
 
         private void AoFechar(object sender, EventArgs e)
         {
-            _fechada = true;
+            _mensagens.Fechar();
             // Closed roda no WndProc do WPF, na linha do Revit: nenhuma exceção pode escapar daqui.
             try
             {
@@ -240,7 +230,7 @@ namespace TrichesDoc.Janelas
 
         private void FecharComFalha()
         {
-            if (_fechada) return; // o usuário fechou durante a inicialização: nada a mostrar
+            if (_mensagens.Fechada) return; // o usuário fechou durante a inicialização: nada a mostrar
             try
             {
                 Close();
