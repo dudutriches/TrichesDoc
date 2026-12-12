@@ -34,8 +34,19 @@ namespace TrichesDoc.Core.Plotagem
         {
             string nome = baseNome;
             for (int numero = 2; Perfis.Any(p => string.Equals(p.Nome, nome, StringComparison.OrdinalIgnoreCase)); numero++)
-                nome = baseNome + " (" + numero + ")";
+                nome = NomeNumerado(baseNome, numero);
             return nome;
+        }
+
+        private static string NomeNumerado(string baseNome, int numero) => baseNome + " (" + numero + ")";
+
+        private static bool CopiaNumerada(string nome, string baseNome)
+        {
+            if (!nome.StartsWith(baseNome + " (", StringComparison.OrdinalIgnoreCase) ||
+                !nome.EndsWith(")", StringComparison.Ordinal)) return false;
+            string sufixo = nome.Substring(baseNome.Length + 2, nome.Length - baseNome.Length - 3);
+            return int.TryParse(sufixo, out int numero) && numero >= 2 &&
+                string.Equals(nome, NomeNumerado(baseNome, numero), StringComparison.OrdinalIgnoreCase);
         }
 
         internal static void Exportar(string caminho, IEnumerable<PerfilNome> selecao)
@@ -77,7 +88,7 @@ namespace TrichesDoc.Core.Plotagem
                 string nome = novo.Nome.Trim();
                 var iguais = Perfis.Where(p => p.Id == novo.Id ||
                     string.Equals(p.Nome, nome, StringComparison.OrdinalIgnoreCase) ||
-                    p.Nome.StartsWith(nome + " (", StringComparison.OrdinalIgnoreCase));
+                    CopiaNumerada(p.Nome, nome));
                 if (iguais.Any(p => JsonConvert.SerializeObject(p.Campos) == JsonConvert.SerializeObject(novo.Campos))) continue;
                 Perfis.Add(new PerfilNome
                 {

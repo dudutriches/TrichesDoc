@@ -61,6 +61,25 @@ namespace TrichesDoc.Core.Tests
             Assert.Throws<ArgumentException>(() => biblioteca.Validar());
         }
 
+        [Theory]
+        [InlineData("PPCI (Loja)", 1)]
+        [InlineData("PPCI (1)", 1)]
+        [InlineData("PPCI (02)", 1)]
+        [InlineData("PPCI (2) final", 1)]
+        [InlineData("PPCI ()", 1)]
+        [InlineData("PPCI (2)", 0)]
+        [InlineData("ppci (12)", 0)]
+        public void ImportacaoSoReconheceOSufixoNumeradoDaPlotter(string existente, int quantidade)
+        {
+            var biblioteca = new BibliotecaPerfisNome();
+            biblioteca.Perfis.Add(PerfilNome.Novo(existente));
+            var lote = new[] { PerfilNome.Novo("PPCI") };
+            Assert.Equal(quantidade, biblioteca.Importar(lote));
+            Assert.Equal(0, biblioteca.Importar(lote));
+            Assert.Equal(existente, biblioteca.Perfis[0].Nome);
+            biblioteca.Validar();
+        }
+
         [Fact]
         public void ExportaSelecaoImportaSemSobrescreverEConservaOArquivoAnteriorEmErro()
         {

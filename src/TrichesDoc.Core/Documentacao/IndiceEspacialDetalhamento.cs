@@ -28,6 +28,19 @@ namespace TrichesDoc.Core.Documentacao
             Adicionar(new Obstaculo(caixa, chave, null, 0));
         }
 
+        internal void AdicionarCaixaComEixo(CaixaPapel caixa, long? chave, IndiceEspacialDetalhamento eixos,
+            IEnumerable<PontoPapel> pontos)
+        {
+            AdicionarCaixa(caixa, chave);
+            PontoPapel? anterior = null;
+            foreach (var ponto in pontos)
+            {
+                if (anterior.HasValue && anterior.Value != ponto)
+                    eixos.AdicionarTrecho(anterior.Value, ponto, chave);
+                anterior = ponto;
+            }
+        }
+
         public void AdicionarTrecho(PontoPapel inicio, PontoPapel fim, long? chave = null, double largura = 0)
         {
             var trecho = new TrechoPapel(inicio, fim);

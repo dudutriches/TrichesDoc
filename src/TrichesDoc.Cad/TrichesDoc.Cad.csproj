@@ -3,6 +3,7 @@
     <AutoCADDir Condition="'$(AutoCADDir)' == ''">$(ProgramW6432)\Autodesk\AutoCAD 2023</AutoCADDir>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\TrichesDoc.Core\Plotagem\ArquivosDwg.cs" Link="ArquivosDwg.cs" />
     <Reference Include="AcDbMgd" HintPath="$(AutoCADDir)\AcDbMgd.dll" Private="false" />
     <Reference Include="AcCoreMgd" HintPath="$(AutoCADDir)\AcCoreMgd.dll" Private="false" />
     <Reference Include="Autodesk.AutoCAD.Interop" HintPath="$(AutoCADDir)\Autodesk.AutoCAD.Interop.dll" EmbedInteropTypes="true" Private="false" />

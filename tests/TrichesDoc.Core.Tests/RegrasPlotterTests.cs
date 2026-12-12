@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Newtonsoft.Json;
 using TrichesDoc.Core.Plotagem;
 using Xunit;
 
@@ -16,12 +17,101 @@ namespace TrichesDoc.Core.Tests
                 File.WriteAllText(caminho, "{\"Pdf\":{\"Modo\":\"Ambos\"},\"Dwg\":null}");
                 var lidas = RegrasPlotter.Carregar(caminho);
                 var edicao = lidas.Copiar();
+                Assert.Null(edicao.AvisoLeitura);
                 Assert.Equal(SaidaPdf.Ambos, lidas.Pdf.Modo);
                 Assert.True(lidas.Dwg.IncorporarImagens);
                 edicao.Dwg.IncorporarImagens = false;
                 edicao.Pdf.Modo = SaidaPdf.Combinado;
                 Assert.True(lidas.Dwg.IncorporarImagens);
                 Assert.Equal(SaidaPdf.Ambos, RegrasPlotter.Carregar(caminho).Pdf.Modo);
+            }
+            finally { File.Delete(caminho); }
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("{\"PerfisNome\":{\"Perfis\":[")]
+        [InlineData("{\"Pdf\":{\"Resolucao\":-1}}")]
+        public void ConfiguracaoInvalidaUsaPadroesESoCriaCopiaAoSalvar(string conteudo)
+        {
+            string caminho = Path.GetTempFileName();
+            string backup = null;
+            try
+            {
+                File.WriteAllText(caminho, conteudo);
+                byte[] original = File.ReadAllBytes(caminho);
+                var lidas = RegrasPlotter.Carregar(caminho);
+                Assert.Contains(caminho, lidas.AvisoLeitura);
+                var edicao = lidas.Copiar();
+                Assert.Equal(lidas.AvisoLeitura, edicao.AvisoLeitura);
+                Assert.Equal(new RegrasPdf().Resolucao, edicao.Pdf.Resolucao);
+                Assert.Equal(original, File.ReadAllBytes(caminho));
+                Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(caminho), Path.GetFileName(caminho) + ".*.bak"));
+
+                edicao.Pdf.Resolucao = 300;
+                backup = edicao.Salvar();
+                Assert.EndsWith(".bak", backup);
+                Assert.Equal(original, File.ReadAllBytes(backup));
+                Assert.Null(edicao.AvisoLeitura);
+                Assert.Equal(300, RegrasPlotter.Carregar(caminho).Pdf.Resolucao);
+                Assert.DoesNotContain("AvisoLeitura", File.ReadAllText(caminho));
+                Assert.Null(edicao.Copiar().Salvar());
+                Assert.Throws<InvalidOperationException>(() => lidas.Salvar());
+                Assert.Equal(original, File.ReadAllBytes(backup));
+            }
+            finally
+            {
+                if (backup != null) File.Delete(backup);
+                File.Delete(caminho);
+            }
+        }
+
+        [Fact]
+        public void SalvarDwgComDpiInvalidoMantemPerfilRecuperavelNaCopia()
+        {
+            string caminho = Path.GetTempFileName();
+            string backup = null;
+            try
+            {
+                var original = new RegrasPlotter();
+                var perfil = PerfilNome.Novo("PPCI (Bloco B)");
+                original.PerfisNome.Perfis.Add(perfil);
+                original.PerfisNome.AtivoId = perfil.Id;
+                original.Imagem.Dpi = 1;
+                File.WriteAllText(caminho, JsonConvert.SerializeObject(original));
+
+                var edicao = RegrasPlotter.Carregar(caminho).Copiar();
+                Assert.NotNull(edicao.AvisoLeitura);
+                edicao.Dwg.IncorporarImagens = false;
+                backup = edicao.Salvar();
+                var recuperada = JsonConvert.DeserializeObject<RegrasPlotter>(File.ReadAllText(backup));
+                recuperada.Imagem.Dpi = 150;
+                recuperada.Validar();
+                Assert.Equal(perfil.Id, recuperada.PerfisNome.Ativo.Id);
+                Assert.Equal(perfil.Nome, recuperada.PerfisNome.Ativo.Nome);
+                Assert.False(RegrasPlotter.Carregar(caminho).Dwg.IncorporarImagens);
+            }
+            finally
+            {
+                if (backup != null) File.Delete(backup);
+                File.Delete(caminho);
+            }
+        }
+
+        [Fact]
+        public void FalhaDeLeituraImpedeSalvarAteReabrir()
+        {
+            string caminho = Path.GetTempFileName();
+            try
+            {
+                RegrasPlotter edicao;
+                using (File.Open(caminho, FileMode.Open, FileAccess.Read, FileShare.None))
+                    edicao = RegrasPlotter.Carregar(caminho).Copiar();
+                Assert.Contains(caminho, edicao.AvisoLeitura);
+                File.Delete(caminho);
+                Assert.Throws<InvalidOperationException>(() => edicao.Salvar());
+                Assert.False(File.Exists(caminho));
+                Assert.Null(RegrasPlotter.Carregar(caminho).Salvar());
             }
             finally { File.Delete(caminho); }
         }

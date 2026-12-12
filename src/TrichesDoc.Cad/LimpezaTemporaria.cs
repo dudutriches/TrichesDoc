@@ -6,6 +6,10 @@ namespace TrichesDoc.Cad
 {
     internal static class LimpezaTemporaria
     {
+        // A publicação inclui toda a árvore do DWG. DXFs e recortes ficam fora dela mesmo se a limpeza falhar.
+        internal static string CriarPasta(string lote) =>
+            Directory.CreateDirectory(Path.Combine(lote ?? Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+
         internal static void Arquivo(string caminho) => Tentar(() => File.Delete(caminho));
         internal static void Pasta(string caminho) => Tentar(() => Directory.Delete(caminho, true));
 

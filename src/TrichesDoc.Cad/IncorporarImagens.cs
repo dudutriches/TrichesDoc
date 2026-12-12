@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.ApplicationServices.Core;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
+using TrichesDoc.Core.Plotagem;
 
 [assembly: CommandClass(typeof(TrichesDoc.Cad.IncorporarImagens))]
 
@@ -25,7 +26,7 @@ namespace TrichesDoc.Cad
                 {
                     using (var cad = new AutoCadOle(Path.Combine(lote, "sessao.cad")))
                         CanalLoteDwg.Atender(lote, Environment.GetEnvironmentVariable("TRICHESDOC_DWG_PAI"),
-                            (entrada, saida, raiz) => Converter(entrada, saida, raiz, cad), () => cad.Reiniciar);
+                            (entrada, saida, raiz) => Converter(entrada, saida, raiz, cad, lote), () => cad.Reiniciar);
                 }
                 catch (System.Exception ex)
                 {
@@ -49,7 +50,7 @@ namespace TrichesDoc.Cad
             CanalLoteDwg.Publicar(recibo, linhas);
         }
 
-        private static IReadOnlyCollection<string> Converter(string entrada, string saida, string raiz, AutoCadOle cad)
+        private static IReadOnlyCollection<string> Converter(string entrada, string saida, string raiz, AutoCadOle cad, string lote = null)
         {
             if (!Path.IsPathRooted(saida) || File.Exists(saida))
                 throw new IOException("O DWG de saída deve ser um arquivo novo com caminho absoluto.");
@@ -57,11 +58,9 @@ namespace TrichesDoc.Cad
             var imagens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var insercoes = new Dictionary<string, InsercaoOle>(StringComparer.OrdinalIgnoreCase);
             var faixas = new Dictionary<string, FaixaBitmap[]>(StringComparer.OrdinalIgnoreCase);
-            string temporaria = Path.Combine(Path.GetDirectoryName(saida), Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(temporaria);
+            string temporaria = LimpezaTemporaria.CriarPasta(lote);
             try
             {
-                string candidato = Path.Combine(temporaria, "convertido.dwg");
                 string baseDxf = Path.Combine(temporaria, "base.dxf");
                 string finalDxf = Path.Combine(temporaria, "incorporado.dxf");
                 bool oleExistente = false;
@@ -121,15 +120,16 @@ namespace TrichesDoc.Cad
                     }
                 }
                 // Um XRef sem rasters acompanha o lote byte por byte.
-                if (insercoes.Count == 0) File.Copy(entrada, candidato);
+                if (insercoes.Count == 0) File.Copy(entrada, saida);
                 else
                 {
+                    string candidato = Path.Combine(temporaria, "convertido.dwg");
                     DxfBitmapOle.GravarDesenho(baseDxf, finalDxf, insercoes);
                     string conferencia = Path.Combine(temporaria, "conferencia.dxf");
                     cad.GravarEConferir(finalDxf, candidato, conferencia, versao, insercoes.Keys);
                     VerificadorOle.Conferir(conferencia, insercoes);
+                    File.Move(candidato, saida);
                 }
-                File.Move(candidato, saida);
                 return imagens;
             }
             finally { LimpezaTemporaria.Pasta(temporaria); }
@@ -154,24 +154,8 @@ namespace TrichesDoc.Cad
         // WIPEOUT também deriva de RasterImage, mas sua máscara é uma entidade do próprio DWG.
         internal static bool EhImagem(ObjectId id) => !id.IsErased && id.ObjectClass.DxfName == "IMAGE";
 
-        internal static string Resolver(string desenho, RasterImageDef definicao)
-        {
-            string origem = definicao.SourceFileName;
-            if (!string.IsNullOrWhiteSpace(origem))
-            {
-                if (Path.IsPathRooted(origem))
-                {
-                    var local = Path.Combine(Path.GetDirectoryName(desenho), Path.GetFileName(origem));
-                    if (File.Exists(local)) return Path.GetFullPath(local);
-                }
-                var caminho = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(desenho), origem));
-                if (File.Exists(caminho)) return caminho;
-            }
-            string ativo = definicao.LocateActivePath();
-            if (!string.IsNullOrWhiteSpace(ativo) && Path.IsPathRooted(ativo) && File.Exists(ativo))
-                return Path.GetFullPath(ativo);
-            throw new FileNotFoundException("Imagem vinculada indisponível: " + origem);
-        }
+        internal static string Resolver(string desenho, RasterImageDef definicao) =>
+            ArquivosDwg.ResolverImagem(desenho, definicao.SourceFileName, definicao.LocateActivePath);
 
         internal static Rectangle3d PrepararImagem(RasterImage raster, string arquivo, string pasta, out string bitmap)
         {

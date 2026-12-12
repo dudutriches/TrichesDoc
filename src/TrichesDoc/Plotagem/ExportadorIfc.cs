@@ -173,7 +173,7 @@ namespace TrichesDoc.Plotagem
                             if (gerados.Count != vinculos.Count + 1 || gerados.Any(f => f.Length == 0))
                                 throw new IOException("O Revit não gerou todos os arquivos IFC dos vínculos carregados.");
                         }
-                        var endereco = r.AtualizarEnderecoDoProjeto ? FormatarEndereco(c.ProjectAddress) : null;
+                        var endereco = r.AtualizarEnderecoDoProjeto ? r.EnderecoDoLote : null;
                         if (guids.Count > 0 || !string.IsNullOrEmpty(endereco))
                             pendente = () => AtualizarProjeto(doc, guids, endereco);
                         return true;
@@ -219,14 +219,6 @@ namespace TrichesDoc.Plotagem
                 }
             }
             return guids;
-        }
-
-        private static string FormatarEndereco(IFCAddressItem endereco)
-        {
-            if (endereco == null) return null;
-            return string.Join(Environment.NewLine, new[] { endereco.InternalLocation, endereco.AddressLine1, endereco.AddressLine2,
-                endereco.POBox, endereco.TownOrCity, endereco.RegionOrState, endereco.PostalCode, endereco.Country }
-                .Where(x => !string.IsNullOrWhiteSpace(x)));
         }
 
         private static void AtualizarProjeto(Document doc, List<(ElementId elemento, BuiltInParameter parametro, string valor)> guids, string endereco)

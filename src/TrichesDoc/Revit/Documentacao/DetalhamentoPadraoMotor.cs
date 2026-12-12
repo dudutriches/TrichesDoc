@@ -13,6 +13,15 @@ namespace TrichesDoc.Revit.Documentacao
         internal double Afastamento { get; set; } = 2;
         internal int Limite { get; set; } = 100;
         internal IReadOnlyDictionary<string, ElementId> Tipos { get; set; }
+
+        internal IEnumerable<AlvoDetalhamento> Selecionados(IEnumerable<AlvoDetalhamento> alvos, bool descricao = false)
+        {
+            foreach (var alvo in alvos)
+            {
+                string chave = descricao ? alvo.ChaveGrupoDescricao : alvo.ChaveGrupo;
+                if (chave != null && Tipos.ContainsKey(chave)) yield return alvo;
+            }
+        }
     }
 
     internal sealed class ResultadoDetalhamentoPadrao
@@ -54,8 +63,9 @@ namespace TrichesDoc.Revit.Documentacao
 
             string Colocar(AlvoDetalhamento alvo, bool descricaoComChamada = false)
             {
-                if (!opcoes.Tipos.TryGetValue(alvo.ChaveGrupo, out var escolhido) || escolhido == ElementId.InvalidElementId)
-                    return "Grupo sem tipo de identificador selecionado.";
+                var escolhido = opcoes.Tipos[alvo.ChaveGrupo];
+                if (escolhido == null || escolhido == ElementId.InvalidElementId)
+                    return "Tipo de identificador indisponível.";
                 if (existentes.Contains(alvo.Id)) return "Já identificado na vista ativa ou principal.";
                 if (resultado.Criadas.Count >= opcoes.Limite) return "Limite de tags novas atingido.";
                 if (tentativas >= MaximoTentativas) return "Limite de tentativas por execução atingido.";
@@ -114,7 +124,7 @@ namespace TrichesDoc.Revit.Documentacao
                 return null;
             }
 
-            foreach (var alvo in coleta.Alvos.Where(item => !item.RamalId.HasValue)
+            foreach (var alvo in opcoes.Selecionados(coleta.Alvos).Where(item => !item.RamalId.HasValue)
                 .OrderBy(item => item.Papel != PapeisAlvo.Prumada).ThenBy(item =>
                 {
                     double comprimento = Math.Round(item.ProjetadoMm, 3);
@@ -136,16 +146,14 @@ namespace TrichesDoc.Revit.Documentacao
             {
                 if (descricoes.Overlaps(ramal[0].MembrosRamal)) continue;
                 PendenciaDetalhamento primeira = null;
-                var candidatos = ramal.Where(item => item.ChaveGrupoDescricao != null && !existentes.Contains(item.Id)).ToList();
+                var candidatos = opcoes.Selecionados(ramal, descricao: true).Where(item => !existentes.Contains(item.Id)).ToList();
                 // A chamada só entra na segunda volta, com os trechos em que a descrição não coube ao longo do eixo.
                 foreach (bool comChamada in new[] { false, true })
                 {
                     var semEspaco = new List<AlvoDetalhamento>();
                     foreach (var alvo in candidatos)
                     {
-                        string falha = opcoes.Tipos.ContainsKey(alvo.ChaveGrupoDescricao)
-                            ? Colocar(alvo.ComoDescricao(), comChamada)
-                            : "Grupo sem tipo de descrição selecionado.";
+                        string falha = Colocar(alvo.ComoDescricao(), comChamada);
                         if (falha == null)
                         {
                             descricoes.Add(alvo.Id);
@@ -170,7 +178,7 @@ namespace TrichesDoc.Revit.Documentacao
 
             foreach (var ramal in ramais)
             {
-                foreach (var zona in ramal.GroupBy(item => item.ZonaDiametroId).OrderBy(item => item.Key))
+                foreach (var zona in opcoes.Selecionados(ramal).GroupBy(item => item.ZonaDiametroId).OrderBy(item => item.Key))
                 {
                     var porId = zona.ToDictionary(item => item.Id);
                     var (proprios, reserva) = DiametroPorTrecho.Separar(

@@ -47,7 +47,7 @@ namespace TrichesDoc.Core.Documentacao
             if (gasEmMilimetros.HasValue)
             {
                 var origem = SepararUnidade(radical);
-                if (!origem.Milimetros.HasValue) return escolhido;
+                if (!origem.Milimetros.HasValue) return -1;
                 candidatos = candidatos.Where(item =>
                 {
                     var destino = SepararUnidade(item.Radical);
@@ -66,10 +66,11 @@ namespace TrichesDoc.Core.Documentacao
             });
             var preferidas = porSentido[desejado].Take(2).ToArray();
             if (preferidas.Length == 1) return preferidas[0].Indice;
-            if (desejado != Ambas) return escolhido;
 
+            // A escolha manual pode apontar para o sentido oposto ao desta passagem.
             var neutras = porSentido[Neutra].Take(2).ToArray();
-            return neutras.Length == 1 ? neutras[0].Indice : escolhido;
+            if (neutras.Length == 1) return neutras[0].Indice;
+            return porSentido[desejado].Any(item => item.Indice == escolhido) ? escolhido : -1;
         }
 
         private static (string Radical, bool? Milimetros) SepararUnidade(string radical)

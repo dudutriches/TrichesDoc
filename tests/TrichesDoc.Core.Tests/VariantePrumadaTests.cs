@@ -55,13 +55,74 @@ namespace TrichesDoc.Core.Tests
             Assert.Equal(esperado, VariantePrumada.Escolher(Familia, escolhido, continuidade));
 
         [Fact]
-        public void Escolher_SemVarianteDevolveOEscolhido()
+        public void Escolher_SemVarianteMantemNeutraDoMesmoRadical()
         {
             Assert.Equal(5, VariantePrumada.Escolher(Familia, 5, "above"));
             // (mm) não tem DESCIDA, e a de (Pol) não serve.
             Assert.Equal(3, VariantePrumada.Escolher(Familia, 3, "below"));
             Assert.Equal(9, VariantePrumada.Escolher(Familia, 9, "above"));
         }
+
+        [Theory]
+        [InlineData("SUBIDA", "below")]
+        [InlineData("DESCIDA", "above")]
+        [InlineData("SUBIDA E DESCIDA", "below")]
+        [InlineData("DESCIDA", "both")]
+        public void Escolher_SentidoIncompativelExigeNeutraUnica(string sufixo, string continuidade)
+        {
+            var familia = new (string, bool?, bool?)[]
+            {
+                ("Coluna - " + sufixo, null, null), ("Outra coluna", false, false)
+            };
+            Assert.Equal(-1, VariantePrumada.Escolher(familia, 0, continuidade));
+            familia[1] = ("Coluna", false, false);
+            Assert.Equal(1, VariantePrumada.Escolher(familia, 0, continuidade));
+        }
+
+        [Fact]
+        public void Escolher_SemNeutraUnicaNaoArriscaUmaSetaEmSentidoOposto()
+        {
+            var familia = new (string, bool?, bool?)[]
+            {
+                ("Coluna - SUBIDA", true, false), ("Coluna", null, null), ("Cóluna", false, false),
+                ("Coluna - DESCIDA", true, false)
+            };
+            Assert.Equal(-1, VariantePrumada.Escolher(familia, 0, "below"));
+        }
+
+        [Fact]
+        public void Escolher_SentidoAmbiguoSemNeutraFicaPendente() =>
+            Assert.Equal(-1, VariantePrumada.Escolher(new (string, bool?, bool?)[]
+            {
+                ("Coluna - SUBIDA", true, false), ("Coluna - DESCIDA", false, true),
+                ("Coluna DESCE", null, null)
+            }, 0, "below"));
+
+        [Fact]
+        public void Escolher_SemNeutraMantemEscolhaExplicitaCompativelEntreDuasSetas() =>
+            Assert.Equal(1, VariantePrumada.Escolher(new (string, bool?, bool?)[]
+            {
+                ("Coluna - DESCIDA", false, true), ("Coluna DESCE", null, null)
+            }, 1, "below"));
+
+        [Fact]
+        public void Escolher_GasSoPermiteNeutraNaUnidadeDoHospedeiro()
+        {
+            Assert.Equal(3, VariantePrumada.Escolher(Familia, 1, "below", gasEmMilimetros: true));
+            Assert.Equal(-1, VariantePrumada.Escolher(new (string, bool?, bool?)[]
+            {
+                ("Coluna (Pol)", false, false), ("Coluna (mm) - SUBIDA", true, false)
+            }, 0, "below", gasEmMilimetros: true));
+        }
+
+        [Theory]
+        [InlineData("Coluna")]
+        [InlineData("Coluna (mm) (Pol)")]
+        public void Escolher_GasSemUnidadeExplicitaUnicaFicaPendente(string nome) =>
+            Assert.Equal(-1, VariantePrumada.Escolher(new (string, bool?, bool?)[]
+            {
+                (nome, null, null), ("Coluna (mm) - SUBIDA", true, false)
+            }, 0, "above", gasEmMilimetros: true));
 
         [Fact]
         public void Escolher_NaoMisturaUnidades() =>

@@ -22,6 +22,7 @@
     <Reference Include="WindowsBase" />
     <Compile Include="..\..\src\TrichesDoc.Cad\PixelsBitmapOle.cs" Link="Cad\PixelsBitmapOle.cs" />
     <Compile Include="..\..\src\TrichesDoc.Cad\CanalLoteDwg.cs" Link="Cad\CanalLoteDwg.cs" />
+    <Compile Include="..\..\src\TrichesDoc.Cad\LimpezaTemporaria.cs" Link="Cad\LimpezaTemporaria.cs" />
   </ItemGroup>
 
 </Project>

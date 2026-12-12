@@ -216,7 +216,15 @@ namespace TrichesDoc.Revit.Documentacao
                         (item.Name, Direcao(item, Subida), Direcao(item, Descida))).ToList(),
                         familia.FindIndex(item => item.Id.Equals(symbol.Id)), alvo.Continuidade,
                         gasEmMilimetros: gas ? (bool?)(alvo.Padrao == PadroesDetalhamento.GasMm) : null);
-                    if (indice >= 0) resolvido = familia[indice];
+                    if (indice < 0)
+                    {
+                        var sentido = alvo.Continuidade == ContinuidadesPrumada.Acima ? "subida"
+                            : alvo.Continuidade == ContinuidadesPrumada.Abaixo ? "descida" : "subida e descida";
+                        var unidade = !gas ? "" : alvo.Padrao == PadroesDetalhamento.GasMm ? " em mm" : " em polegadas";
+                        throw new DetalhamentoIndisponivelException(
+                            $"Confira a família “{symbol.FamilyName}”. Use uma variante única de {sentido}{unidade} ou uma neutra compatível.");
+                    }
+                    resolvido = familia[indice];
                 }
                 if (gas)
                     resolvido = VarianteGas(doc, resolvido, alvo.Papel, alvo.Padrao);

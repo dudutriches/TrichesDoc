@@ -201,7 +201,10 @@ namespace TrichesDoc.Plotagem
                     catch (ArgumentException) { MostrarSecao(false); MostrarFormato(par.Key); throw; }
                 }
                 if (_confirmarPerfis != null && !_confirmarPerfis()) { MostrarSecao(true); return; }
-                _regras.Salvar();
+                string backup = _regras.Salvar();
+                if (backup != null)
+                    MessageBox.Show(_janela, "Configurações salvas. A cópia do arquivo original está em\n\n" + backup,
+                        "Configurações da Plotter", MessageBoxButton.OK, MessageBoxImage.Information);
                 _janela.DialogResult = true;
             }
             catch (Exception ex) when (ex is ArgumentException || ex is IOException || ex is InvalidOperationException ||
