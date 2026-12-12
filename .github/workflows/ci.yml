@@ -14,7 +14,33 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Núcleo .NET Framework
-        run: dotnet test tests/TrichesDoc.Core.Tests/TrichesDoc.Core.Tests.csproj -c Release -- xUnit.ShadowCopy=false
+      - name: Núcleo .NET Framework e cobertura
+        run: |
+          dotnet test tests/TrichesDoc.Core.Tests/TrichesDoc.Core.Tests.csproj -c Release --collect:"Code Coverage;Format=Cobertura" --results-directory TestResults -- xUnit.ShadowCopy=false
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $relatorio = Get-ChildItem TestResults -Recurse -Filter '*.cobertura.xml' -File | Select-Object -First 1
+          $pacotes = ([xml][IO.File]::ReadAllText($relatorio.FullName)).coverage.packages.package
+          $core = $pacotes | Where-Object { $_.name -eq 'TrichesDoc.Core' }
+          if (!$core) { throw 'Cobertura do TrichesDoc.Core ausente.' }
+          "TrichesDoc.Core — linhas {0:P1}, desvios {1:P1}" -f [double]$core.'line-rate', [double]$core.'branch-rate' >> $env:GITHUB_STEP_SUMMARY
       - name: Interface WebView2
         run: node --test tests/ui/*.test.mjs
+      - name: Carregamento da Plotter e perfis no WPF
+        shell: powershell
+        run: ./tests/distribuicao/testar-wpf.ps1
+      - name: Scripts de distribuição no Windows PowerShell
+        shell: powershell
+        run: |
+          $scripts = Get-ChildItem tools, tests/distribuicao -Recurse -File -Filter '*.ps1'
+          $analisador = Get-Module -ListAvailable PSScriptAnalyzer
+          foreach ($script in $scripts) {
+            $erros = $null
+            [void][Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$null, [ref]$erros)
+            if ($erros) { throw "$($script.Name) - $erros" }
+            if ($analisador) {
+              $falhas = Invoke-ScriptAnalyzer -Path $script.FullName -Severity Error
+              if ($falhas) { throw ($falhas | Out-String) }
+            }
+          }
+          if (!$analisador) { Write-Host 'PSScriptAnalyzer ausente. Sintaxe conferida com o parser do Windows PowerShell.' }
+          ./tests/distribuicao/testar-manutencao.ps1

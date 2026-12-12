@@ -1,7 +1,17 @@
 # Executa o instalador e o desinstalador sem tocar no perfil de suplementos ou no registro do usuario.
-param([Parameter(Mandatory)][string]$Exe, [string]$PastaEnsaio = [IO.Path]::GetTempPath())
+param(
+    [Parameter(Mandatory)][string]$Exe,
+    [string]$PastaEnsaio = [IO.Path]::GetTempPath(),
+    [string]$Pacote
+)
 $ErrorActionPreference = 'Stop'
 $exe = (Get-Item -LiteralPath $Exe).FullName
+if ($Pacote) {
+    $Pacote = (Get-Item -LiteralPath $Pacote).FullName
+    $somas = Join-Path (Split-Path -Parent $exe) 'SHA256SUMS.txt'
+    $esperada = (Get-FileHash -LiteralPath $exe).Hash + '  ' + [IO.Path]::GetFileName($exe)
+    if ([IO.File]::ReadAllText($somas).Trim() -ne $esperada) { throw 'SHA256SUMS.txt difere do instalador.' }
+}
 $perfil = [IO.Directory]::CreateDirectory((Join-Path $PastaEnsaio ('trichesdoc-teste-' + [guid]::NewGuid().ToString('N')))).FullName
 $addins = [IO.Directory]::CreateDirectory((Join-Path $perfil 'Autodesk\Revit\Addins\2023')).FullName
 $manifesto = Join-Path $addins 'TrichesDoc.addin'
@@ -15,11 +25,46 @@ function Rodar([string]$Programa) {
 }
 function Validar([bool]$Condicao, [string]$Erro) { if (!$Condicao) { throw "$Erro ($perfil)" } }
 
+function Testar-PacoteInstalado([string]$Pasta) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $raiz = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../src/TrichesDoc')).Path
+    $obrigatorios = @('TrichesDoc.dll', 'TrichesDoc.Core.dll', 'cad\TrichesDoc.Cad.dll', 'cad\incorporar.scr',
+        'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll', 'Newtonsoft.Json.dll',
+        'runtimes\win-x64\native\WebView2Loader.dll')
+    $obrigatorios += Get-ChildItem -LiteralPath (Join-Path $raiz 'ui') -Recurse -File |
+        ForEach-Object { $_.FullName.Substring($raiz.Length + 1) }
+    $obrigatorios += Get-ChildItem -LiteralPath (Join-Path $raiz 'Icons') -File -Filter '*.png' |
+        ForEach-Object { 'Icons\' + $_.Name }
+    foreach ($item in $obrigatorios) {
+        Validar (Test-Path -LiteralPath (Join-Path $Pasta $item) -PathType Leaf) "Arquivo obrigatorio ausente: $item"
+    }
+
+    $zip = [IO.Compression.ZipFile]::OpenRead($Pacote)
+    try {
+        # O manifesto instalado inclui a pasta versionada. As licencas entram no NSIS depois do ZIP.
+        $quantidade = 0
+        foreach ($arquivo in Get-ChildItem -LiteralPath $Pasta -Recurse -File) {
+            $nome = $arquivo.FullName.Substring($Pasta.Length + 1).Replace('\', '/')
+            if ($nome.StartsWith('licencas/')) { continue }
+            $item = $zip.GetEntry("TrichesDoc/$nome")
+            Validar ($null -ne $item) "Arquivo fora do ZIP: $nome"
+            $stream = $item.Open()
+            try { $sha = (Get-FileHash -InputStream $stream).Hash }
+            finally { $stream.Dispose() }
+            Validar ((Get-FileHash -LiteralPath $arquivo.FullName).Hash -eq $sha) "Conteudo diferente do ZIP: $nome"
+            $quantidade++
+        }
+        Validar ($quantidade -eq $zip.Entries.Count - 1 -and $null -ne $zip.GetEntry('TrichesDoc.addin')) 'ZIP incompleto ou com arquivos extras'
+        "SHA-256 do instalador e $quantidade arquivos do ZIP conferidos."
+    } finally { $zip.Dispose() }
+}
+
 Validar ((Rodar $exe) -eq 0) 'Falha na primeira instalacao'
 $registro = [xml][IO.File]::ReadAllText($manifesto)
 $dll = Join-Path $addins $registro.RevitAddIns.AddIn.Assembly
 $hash = (Get-FileHash -LiteralPath $dll).Hash
 Validar ([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -eq (Get-Item $exe).VersionInfo.FileVersion) 'Versao incorreta'
+if ($Pacote) { Testar-PacoteInstalado (Split-Path -Parent $dll) }
 Validar ((Rodar $exe) -eq 0) 'Reinstalacao falhou'
 Validar ((Get-FileHash -LiteralPath $dll).Hash -eq $hash) 'A reinstalacao alterou o binario'
 Validar ((Rodar $desinstalador) -eq 0 -and !(Test-Path -LiteralPath $manifesto) -and !(Test-Path -LiteralPath $dll)) 'Desinstalacao falhou'
