@@ -22,7 +22,7 @@ function carregar(alteracoes = {}) {
       contexto: 'PPCI · Pavimento térreo · 1:50 · Toda a vista ativa',
       linhas: [{ id: idLongo, motivo: 'A chamada cruzaria a tubulação.' }],
       linhasIgnoradas: [{ id: null, motivo: 'Veja a faixa da vista.' }],
-      preferencias: { IsDarkTheme: false }, versao: 'TrichesDoc 1.0.3',
+      preferencias: { IsDarkTheme: false }, versao: 'TrichesDoc 1.0.4',
       ...alteracoes,
     },
   });
@@ -44,7 +44,7 @@ test('prévia mostra as ações certas e envia decisões distintas ao Revit', ()
   disparar($('bloco-ignorados'), 'toggle');
   assert.equal($('linhas-ignoradas').children.length, 1);
   assert.equal(encontrarTodos($('linhas-ignoradas'), porTag('button')).length, 0);
-  assert.equal($('versao').textContent, 'TrichesDoc 1.0.3');
+  assert.equal($('versao').textContent, 'TrichesDoc 1.0.4');
   assert.equal(documento.documentElement.getAttribute('data-tema'), 'claro');
   assert.equal($('bloco-avisos').hidden, false);
   assert.equal($('btn-descartar').textContent, 'Descartar prévia');

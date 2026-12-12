@@ -46,8 +46,22 @@ body {
   color: var(--texto);
   user-select: text;
 }
-#ajuda-titulo { font-size: 14px; font-weight: 600; }
-#ajuda-texto { margin: 4px 0 0; line-height: 1.45; }
+#ajuda-titulo {
+  display: block;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--borda);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--texto);
+}
+#ajuda-texto {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--texto);
+}
 
 .itens { list-style: none; margin: 0; padding: 0; user-select: text; }
 .itens li { padding: 5px 0; overflow-wrap: anywhere; }
