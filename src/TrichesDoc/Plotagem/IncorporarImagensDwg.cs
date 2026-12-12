@@ -22,30 +22,24 @@ namespace TrichesDoc.Plotagem
         private int _sequencia;
         private DiagnosticoCad _diagnostico;
 
-        internal void Processar(string pasta)
+        internal bool Processar(string pasta)
         {
             pasta = Path.GetFullPath(pasta);
             var imagens = new HashSet<string>(Directory.EnumerateFiles(pasta, "*", SearchOption.AllDirectories)
                 .Where(f => ExtensoesRaster.Contains(Path.GetExtension(f))).Select(Path.GetFullPath),
                 StringComparer.OrdinalIgnoreCase);
-            if (imagens.Count == 0) return;
+            if (imagens.Count == 0) return false;
 
+            bool recuperado = false;
             var incorporadas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var candidatos = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var desenhos = Directory.GetFiles(pasta, "*.dwg", SearchOption.AllDirectories);
             foreach (string dwg in desenhos)
             {
-                // O novo desenho fica ao lado do original para preservar os caminhos relativos das XRefs.
-                string novo = Path.Combine(Path.GetDirectoryName(dwg), Guid.NewGuid().ToString("N") + ".dwg");
-                string[] linhas = Executar(pasta, dwg, novo);
-                if (linhas.FirstOrDefault() != "OK")
-                    throw new IOException("Falha ao incorporar imagens em " + Path.GetFileName(dwg) + ". " +
-                        (linhas.Length > 1 ? linhas[1] : "O AutoCAD não confirmou a conversão."),
-                        linhas.Length > 2 ? new InvalidOperationException(string.Join(Environment.NewLine, linhas.Skip(2))) : null);
-                if (!File.Exists(novo) || new FileInfo(novo).Length == 0)
-                    throw new IOException("O AutoCAD não produziu o desenho verificado.");
-                candidatos.Add(dwg, novo);
-                foreach (string imagem in linhas.Skip(1))
+                var resultado = ConversaoDwg.Converter(dwg, novo => Executar(pasta, dwg, novo), Encerrar);
+                recuperado |= resultado.Recuperado;
+                candidatos.Add(dwg, resultado.Candidato);
+                foreach (string imagem in resultado.Imagens)
                     if (!string.IsNullOrWhiteSpace(imagem)) incorporadas.Add(Path.GetFullPath(imagem));
             }
             // Uma imagem pode ser compartilhada por vários DWGs ou estar fora da exportação.
@@ -60,6 +54,7 @@ namespace TrichesDoc.Plotagem
                 File.Replace(par.Value, par.Key, null);
             foreach (string imagem in imagens)
                 File.Delete(imagem);
+            return recuperado;
         }
 
         private static void LimparPerfil(string trabalho)
