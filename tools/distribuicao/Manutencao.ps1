@@ -177,6 +177,7 @@ try {
             if (!(TemWebView2)) { throw "Falha ao instalar o WebView2 (codigo $($resultado.ExitCode)). Verifique a conexao com a Internet." }
         }
         [void][IO.Directory]::CreateDirectory($addins)
+        $criouDestino = $false
         if (!(Test-Path -LiteralPath $destino)) {
             $stage = Join-Path $addins ('.trichesdoc-' + [guid]::NewGuid().ToString('N'))
             [void][IO.Directory]::CreateDirectory($stage)
@@ -188,6 +189,7 @@ try {
             ConferirArquivos $stage
             [IO.Directory]::Move($stage, $destino)
             $stage = $null
+            $criouDestino = $true
         } else { ConferirArquivos $destino }
         # O manifesto e a ultima troca: uma falha ao instalar o desinstalador ou
         # seu registro deixa a versao anterior ativa e a manutencao recuperavel.
@@ -196,6 +198,7 @@ try {
         $exeAnterior = Join-Path $manutencao ([guid]::NewGuid().ToString('N') + '.bak')
         $trocouExe = $false
         $tentouRegistro = $false
+        $manifestoAnterior = $null
         try {
             [IO.File]::Copy((Join-Path $PSScriptRoot 'Desinstalar.exe'), $novoExe)
             if (Test-Path -LiteralPath $desinstalador) { [IO.File]::Replace($novoExe, $desinstalador, $exeAnterior) }
@@ -211,7 +214,10 @@ try {
                 $xml.RevitAddIns.AddIn.Assembly = $assembly
                 $temporario = Join-Path $addins ('.trichesdoc-' + [guid]::NewGuid().ToString('N') + '.tmp')
                 $xml.Save($temporario)
-                if ($atual) { [IO.File]::Replace($temporario, $manifesto, (Join-Path $addins ('.trichesdoc-' + [guid]::NewGuid().ToString('N') + '.bak'))) }
+                if ($atual) {
+                    $manifestoAnterior = Join-Path $addins ('.trichesdoc-' + [guid]::NewGuid().ToString('N') + '.bak')
+                    [IO.File]::Replace($temporario, $manifesto, $manifestoAnterior)
+                }
                 else { [IO.File]::Move($temporario, $manifesto) }
             }
         } catch {
@@ -221,11 +227,18 @@ try {
                     else { [IO.File]::Delete($desinstalador) }
                 }
             } finally {
-                if ($tentouRegistro) { RestaurarRegistro $registroAnterior }
+                try { if ($tentouRegistro) { RestaurarRegistro $registroAnterior } }
+                finally {
+                    if ($criouDestino -and [IO.Directory]::Exists($destino) -and
+                        [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($destino)) -eq [IO.Path]::GetFullPath($addins)) {
+                        Remove-Item -LiteralPath $destino -Recurse -Force
+                    }
+                }
             }
             throw
         } finally {
             if ([IO.File]::Exists($novoExe)) { [IO.File]::Delete($novoExe) }
+            if ($manifestoAnterior -and [IO.File]::Exists($manifestoAnterior)) { [IO.File]::Delete($manifestoAnterior) }
         }
         if ([IO.File]::Exists($exeAnterior)) { [IO.File]::Delete($exeAnterior) }
     }
