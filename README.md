@@ -1,10 +1,19 @@
-# TrichesDoc 1.0.0
+# TrichesDoc
 
 Add-in da Triches Engenharia para **Autodesk Revit 2023**, com aba própria para detalhamento de plantas e exportação de documentos do projeto.
 
 ## Instalar no Revit 2023
 
-Baixe e execute **TrichesDoc-1.0.0-Revit2023-x64.exe**. O instalador prepara o plugin para o usuário atual. A aba **TrichesDoc** carrega na próxima inicialização do Revit 2023. Se o Microsoft Edge WebView2 estiver ausente, o instalador precisa de internet para obtê-lo. A release inclui o arquivo `SHA256SUMS.txt` para conferir o download. É preciso ter acesso ao repositório privado. [Baixar a versão 1.0.0](https://github.com/dudutriches/TrichesDoc/releases/tag/v1.0.0)
+Os dois instaladores usam a versão interna **1.0.0**. Escolha pelo link da publicação no GitHub.
+
+| Publicação | Recursos da Plotter |
+|---|---|
+| [1.0.0 estável](https://github.com/dudutriches/TrichesDoc/releases/tag/v1.0.0) | PDF e DWG, com nomenclatura de pranchas e imagens incorporadas |
+| [Prévia do PR #9](https://github.com/dudutriches/TrichesDoc/releases/tag/previa-pr-9) | Inclui também IFC, imagem, Excel, perfis de nome e conferência das saídas por formato |
+
+Feche o Revit e execute **TrichesDoc-1.0.0-Revit2023-x64.exe**. A aba **TrichesDoc** carrega na próxima abertura do Revit 2023 para o usuário atual. Se o Microsoft Edge WebView2 estiver ausente, o instalador precisa de internet para obtê-lo. Cada publicação inclui o arquivo `SHA256SUMS.txt` para conferir o download. É preciso ter acesso ao repositório privado.
+
+O [histórico de mudanças](CHANGELOG.md) separa os recursos de cada instalador das melhorias ainda em desenvolvimento.
 
 ## Detalhar uma planta
 
@@ -12,7 +21,7 @@ Em uma planta editável, abra **TrichesDoc → Detalhamento → Detalhar Automá
 
 ## Exportar com a Plotter
 
-Abra **TrichesDoc → Exportação → Plotter**. As instruções abaixo descrevem a implementação ampliada nesta revisão. O instalador publicado na release 1.0.0 oferece PDF e DWG.
+Abra **TrichesDoc → Exportação → Plotter**. O passo a passo a seguir descreve a Plotter ampliada disponível desde a prévia do PR #9.
 
 1. **Formatos.** Selecione PDF, DWG, IFC, imagem ou Excel. O fundo e o ícone assumem a cor do formato escolhido. Em **Configurações → Regras de exportação**, defina as opções que quer reutilizar e clique em **Salvar**. As escolhas rápidas de PDF e DWG na tela de formatos valem para o lote.
 2. **Conteúdo.** Marque as folhas, vistas e tabelas. Use a busca e **Filtrar tipos** para reduzir a lista. As colunas de formato permitem escolher saídas diferentes por item. Para exportar o modelo completo em IFC, marque **IFC do projeto**.
@@ -40,10 +49,15 @@ node --test tests/ui/*.test.mjs
 .\tools\empacotar.ps1
 ```
 
-Para gerar o executável de distribuição, use o NSIS 3 e o Evergreen Bootstrapper oficial do Microsoft Edge WebView2. Com `makensis.exe` no PATH, execute o comando abaixo na raiz do repositório. A saída fica em `artifacts/distribuicao`.
+Para gerar o executável de distribuição, use o NSIS 3 e o Evergreen Bootstrapper oficial do Microsoft Edge WebView2. Com `makensis.exe` no PATH, execute os comandos abaixo na raiz do repositório. A saída fica em `artifacts/distribuicao`.
 
 ```powershell
 .\tools\distribuicao\gerar-instalador.ps1 -Pacote .\artifacts\TrichesDoc-Revit2023.zip -WebView2 .\MicrosoftEdgeWebview2Setup.exe
+.\tests\distribuicao\testar-instalador.ps1 -Exe .\artifacts\distribuicao\TrichesDoc-1.0.0-Revit2023-x64.exe -Pacote .\artifacts\TrichesDoc-Revit2023.zip
 ```
+
+O segundo comando confere o SHA-256, compara os arquivos instalados com o ZIP e testa instalação, reinstalação, migração, reversão de falhas e remoção em um perfil temporário. O ensaio preserva o perfil real de suplementos.
+
+Em cada PR, o GitHub Actions executa os testes do núcleo com cobertura, os da interface WebView2, o carregamento dos recursos WPF nos dois temas e o ensaio de manutenção com arquivos simulados. Também verifica a sintaxe dos scripts no Windows PowerShell 5.1 e usa o PSScriptAnalyzer quando disponível. A compilação com as DLLs da Autodesk e o ensaio do instalador real são locais.
 
 O detalhamento veio da revisão `d78f3bc` do TrichesMEP, que inclui os modos PPCI e Hidrossanitário. A instalação do TrichesDoc é independente. Versões anteriores do TrichesMEP ainda exibem o botão original. [Origem do detalhamento](https://github.com/dudutriches/TrichesMEP/commit/d78f3bc0d1dd2fc7b8dd98a3678ed03eff4d8d07)
