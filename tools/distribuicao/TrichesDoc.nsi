@@ -4,7 +4,7 @@ Unicode true
 !include "FileFunc.nsh"
 !include "x64.nsh"
 
-Name "TrichesDoc ${VERSAO} para Revit 2023"
+Name "TrichesDoc ${VERSAO} para Revit ${REVIT_YEAR}"
 OutFile "${SAIDA}"
 RequestExecutionLevel user
 SetCompressor zlib
@@ -13,14 +13,14 @@ VIProductVersion "${VERSAO_PE}"
 VIAddVersionKey /LANG=1046 "ProductName" "TrichesDoc"
 VIAddVersionKey /LANG=1046 "ProductVersion" "${VERSAO}"
 VIAddVersionKey /LANG=1046 "FileVersion" "${VERSAO_PE}"
-VIAddVersionKey /LANG=1046 "FileDescription" "Instalador TrichesDoc para Revit 2023"
+VIAddVersionKey /LANG=1046 "FileDescription" "Instalador TrichesDoc para Revit ${REVIT_YEAR}"
 VIAddVersionKey /LANG=1046 "LegalCopyright" "Triches Engenharia"
 
 !define MUI_WELCOMEPAGE_TITLE "Instalar TrichesDoc ${VERSAO}"
-!define MUI_WELCOMEPAGE_TEXT "Detalhamento e exportação de pranchas para Revit 2023.$\r$\n$\r$\nA instalação vale para a sua conta do Windows. Se o Microsoft WebView2 estiver ausente, será necessário acesso à Internet para instalá-lo."
+!define MUI_WELCOMEPAGE_TEXT "Detalhamento e exportação de pranchas para Revit ${REVIT_YEAR}.$\r$\n$\r$\nA instalação vale para a sua conta do Windows. Se o Microsoft WebView2 estiver ausente, será necessário acesso à Internet para instalá-lo."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_FINISHPAGE_TEXT "Na próxima abertura do Revit 2023, procure a aba TrichesDoc."
+!define MUI_FINISHPAGE_TEXT "Na próxima abertura do Revit ${REVIT_YEAR}, procure a aba TrichesDoc."
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -63,7 +63,7 @@ FunctionEnd
 !macroend
 
 !macro Executar Operacao
-    nsExec::ExecToLog '"$Shell" -NoProfile -NoLogo -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\Manutencao.ps1" -Operacao ${Operacao}$ArgumentosTeste'
+    nsExec::ExecToLog '"$Shell" -NoProfile -NoLogo -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\Manutencao.ps1" -RevitYear ${REVIT_YEAR} -Operacao ${Operacao}$ArgumentosTeste'
     Pop $0
     ${If} $0 != "0"
         SetDetailsView show

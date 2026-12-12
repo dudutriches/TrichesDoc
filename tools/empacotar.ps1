@@ -6,7 +6,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path $PSScriptRoot -Parent
 if (-not $Destino) {
-    $Destino = Join-Path $raiz 'artifacts/TrichesDoc-Revit2023.zip'
+    $ano = ([xml][IO.File]::ReadAllText((Join-Path $raiz 'Directory.Build.props'))).Project.PropertyGroup.RevitYear
+    if ($ano -notmatch '\A20[0-9]{2}\z') { throw 'RevitYear invalido em Directory.Build.props.' }
+    $Destino = Join-Path $raiz "artifacts/TrichesDoc-Revit$ano.zip"
 }
 $Destino = [IO.Path]::GetFullPath($Destino)
 $pastaDestino = [IO.Path]::GetDirectoryName($Destino)
