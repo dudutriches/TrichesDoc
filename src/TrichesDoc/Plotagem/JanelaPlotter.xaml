@@ -22,11 +22,18 @@
             <SolidColorBrush x:Key="AzulSuave" Color="#243B82F6"/>
             <SolidColorBrush x:Key="FundoConcluido" Color="#163D2C"/>
             <SolidColorBrush x:Key="FundoConcluidoSelecionado" Color="#215D40"/>
+            <SolidColorBrush x:Key="FundoFalha" Color="#442426"/>
+            <SolidColorBrush x:Key="FundoFalhaSelecionada" Color="#663135"/>
+            <SolidColorBrush x:Key="FundoExportando" Color="#19344F"/>
+            <SolidColorBrush x:Key="FundoExportandoSelecionado" Color="#204D75"/>
+            <SolidColorBrush x:Key="Aviso" Color="#FFD685"/>
+            <SolidColorBrush x:Key="Erro" Color="#FFB0AB"/>
             <SolidColorBrush x:Key="CorPdf" Color="#FF8C89"/>
             <SolidColorBrush x:Key="CorDwg" Color="#7BB8FF"/>
             <SolidColorBrush x:Key="CorIfc" Color="#CD9DFF"/>
             <SolidColorBrush x:Key="CorImagem" Color="#FFAE72"/>
             <SolidColorBrush x:Key="CorExcel" Color="#79D6A1"/>
+            <SolidColorBrush x:Key="MarcaSobreFormato" Color="#141414"/>
         </ResourceDictionary>
         <ResourceDictionary x:Key="PaletaClara">
             <SolidColorBrush x:Key="Fundo" Color="#F4F5F7"/>
@@ -45,17 +52,34 @@
             <SolidColorBrush x:Key="AzulSuave" Color="#1F1D4ED8"/>
             <SolidColorBrush x:Key="FundoConcluido" Color="#D9F5E3"/>
             <SolidColorBrush x:Key="FundoConcluidoSelecionado" Color="#AAE6BF"/>
+            <SolidColorBrush x:Key="FundoFalha" Color="#FDE9E8"/>
+            <SolidColorBrush x:Key="FundoFalhaSelecionada" Color="#FACBC8"/>
+            <SolidColorBrush x:Key="FundoExportando" Color="#E3F0FF"/>
+            <SolidColorBrush x:Key="FundoExportandoSelecionado" Color="#BBD9FD"/>
+            <SolidColorBrush x:Key="Aviso" Color="#774200"/>
+            <SolidColorBrush x:Key="Erro" Color="#9B2019"/>
             <SolidColorBrush x:Key="CorPdf" Color="#AF3029"/>
             <SolidColorBrush x:Key="CorDwg" Color="#185BA5"/>
             <SolidColorBrush x:Key="CorIfc" Color="#7144A4"/>
             <SolidColorBrush x:Key="CorImagem" Color="#9A490C"/>
             <SolidColorBrush x:Key="CorExcel" Color="#207245"/>
+            <SolidColorBrush x:Key="MarcaSobreFormato" Color="#FFFFFF"/>
         </ResourceDictionary>
         <Style x:Key="Foco" TargetType="Control">
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate>
                         <Rectangle Margin="2" RadiusX="4" RadiusY="4" Stroke="{DynamicResource Azul}"
+                                   StrokeThickness="2" StrokeDashArray="2 1" SnapsToDevicePixels="True"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FocoPrimario" TargetType="Control">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Rectangle Margin="3" RadiusX="3" RadiusY="3" Stroke="White"
                                    StrokeThickness="2" StrokeDashArray="2 1" SnapsToDevicePixels="True"/>
                     </ControlTemplate>
                 </Setter.Value>
@@ -113,6 +137,7 @@
             </Setter>
         </Style>
         <Style x:Key="Primario" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocoPrimario}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="Background" Value="{DynamicResource Acao}"/>
             <Setter Property="MinWidth" Value="110"/>
@@ -126,6 +151,29 @@
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="AcaoBotao" Property="Background" Value="{DynamicResource AcaoForte}"/></Trigger>
                             <Trigger Property="IsPressed" Value="True"><Setter TargetName="AcaoBotao" Property="Opacity" Value=".8"/></Trigger>
                             <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CategoriaFormato" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Categoria" Background="{DynamicResource Cartao}" CornerRadius="6"
+                                BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}">
+                            <Grid>
+                                <Border x:Name="Tom" CornerRadius="5" Background="{TemplateBinding Background}" Opacity=".16"/>
+                                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Categoria" Property="Background" Value="{DynamicResource Realce}"/>
+                                <Setter TargetName="Tom" Property="Opacity" Value=".21"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tom" Property="Opacity" Value=".25"/></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -175,6 +223,9 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <DataTemplate x:Key="TextoOpcaoRegra">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
+        </DataTemplate>
         <Style TargetType="ComboBox">
             <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
             <Setter Property="MinHeight" Value="34"/>
@@ -218,6 +269,7 @@
             </Setter>
         </Style>
         <Style TargetType="CheckBox">
+            <Setter Property="Background" Value="{DynamicResource Acao}"/>
             <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}"/>
@@ -233,10 +285,13 @@
                             <ContentPresenter x:Name="Legenda" Margin="9,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
                         </DockPanel>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="HasContent" Value="False"><Setter TargetName="Legenda" Property="Visibility" Value="Collapsed"/></Trigger>
+                            <Trigger Property="HasContent" Value="False">
+                                <Setter TargetName="Legenda" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Marca" Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
+                            </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Caixa" Property="Background" Value="{DynamicResource Acao}"/>
-                                <Setter TargetName="Caixa" Property="BorderBrush" Value="{DynamicResource Acao}"/>
+                                <Setter TargetName="Caixa" Property="Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                <Setter TargetName="Caixa" Property="BorderBrush" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}"/>
                                 <Setter TargetName="Marca" Property="Visibility" Value="Visible"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Caixa" Property="BorderBrush" Value="{DynamicResource Azul}"/></Trigger>
@@ -251,10 +306,11 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
-                        <Border x:Name="Cartao" CornerRadius="8" BorderThickness="1" Padding="14" Background="{DynamicResource Cartao}" BorderBrush="{DynamicResource BordaControle}">
+                        <Border x:Name="Cartao" CornerRadius="8" BorderThickness="1" Background="{DynamicResource Cartao}" BorderBrush="{DynamicResource BordaControle}">
                             <Grid>
-                                <ContentPresenter Margin="0,0,20,0"/>
-                                <Border x:Name="Indicador" Width="18" Height="18" VerticalAlignment="Top" HorizontalAlignment="Right" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource BordaControle}">
+                                <Border x:Name="Tom" CornerRadius="7" Background="{TemplateBinding Tag}" Opacity="0"/>
+                                <ContentPresenter Margin="14,14,34,14"/>
+                                <Border x:Name="Indicador" Margin="0,14,14,0" Width="18" Height="18" VerticalAlignment="Top" HorizontalAlignment="Right" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource BordaControle}">
                                     <Path x:Name="MarcaFormato" Visibility="Hidden" Data="M0,4 L3,7 10,0" Stroke="{TemplateBinding Tag}" StrokeThickness="1.8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                             </Grid>
@@ -262,6 +318,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Cartao" Property="Background" Value="{DynamicResource Realce}"/></Trigger>
                             <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Tom" Property="Opacity" Value=".16"/>
                                 <Setter TargetName="Cartao" Property="BorderBrush" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
                                 <Setter TargetName="Indicador" Property="BorderBrush" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
                                 <Setter TargetName="MarcaFormato" Property="Visibility" Value="Visible"/>
@@ -391,7 +448,7 @@
                     <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
                     <Setter Property="Background" Value="Transparent"/>
                 </Trigger>
-                <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Azul}"/></Trigger>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Texto}"/></Trigger>
             </Style.Triggers>
         </Style>
         <Style TargetType="DataGridRow">
@@ -667,7 +724,7 @@
                                 <DataGridTemplateColumn Header="Incluir" Width="55" IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center" IsEnabled="{Binding PodeIncluir}" IsChecked="{Binding Marcado, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                            <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" IsEnabled="{Binding PodeIncluir}" IsChecked="{Binding Marcado, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                       AutomationProperties.Name="{Binding Item.Nome}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -718,7 +775,7 @@
                         <TextBlock Text="Use {Número} e {Nome}, por exemplo POS-{Número} - {Nome}."
                                    FontSize="12" Foreground="{DynamicResource TextoSecundario}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                         <TextBlock x:Name="ErroPadraoPranchas" AutomationProperties.LiveSetting="Polite"
-                                   FontWeight="SemiBold" Foreground="{DynamicResource Texto}" Margin="0,3,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                   FontWeight="SemiBold" Foreground="{DynamicResource Erro}" Margin="0,3,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
                     <DockPanel Margin="0,8,0,0" LastChildFill="True">
                         <Label x:Name="RotuloNomePdf" Content="Nome do PDF combinado" Target="{Binding ElementName=NomePdf}"
                                Padding="0" VerticalAlignment="Center" Margin="0,0,12,0"/>
@@ -781,10 +838,10 @@
                     </DockPanel>
                     <Grid Grid.Row="2" Margin="0,8,0,6">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="Fila de processamento" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Texto}" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="FormatosFila" Grid.Column="1" Margin="12,0" VerticalAlignment="Center" TextWrapping="Wrap"
-                                   Foreground="{DynamicResource TextoSecundario}" FontSize="13"/>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <TextBlock x:Name="TituloFila" Text="Ordem dos itens" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Texto}" VerticalAlignment="Center"/>
+                        <Button x:Name="VerArquivos" Grid.Column="1" HorizontalAlignment="Left" Content="Ver arquivos"
+                                AutomationProperties.AutomationId="VerArquivos" Margin="12,0,0,0" Padding="10,5"/>
+                        <StackPanel Grid.Column="2" x:Name="AcoesOrdem" Orientation="Horizontal">
                             <Button x:Name="Ordenar" Content="Ordenar" ToolTip="Alternar ordem crescente, decrescente e original" Margin="0,0,7,0"/>
                             <Button x:Name="Subir" AutomationProperties.Name="Mover para cima" ToolTip="Mover o item selecionado para cima" Padding="9,5">
                                 <StackPanel Orientation="Horizontal">
@@ -803,26 +860,34 @@
                     <DockPanel Grid.Row="3">
                         <TextBlock x:Name="AtualizacoesIfc" DockPanel.Dock="Top" TextWrapping="Wrap" Visibility="Collapsed"
                                    Foreground="{DynamicResource Texto}" Margin="0,2,0,6"/>
-                        <TextBlock x:Name="IfcNaFila" DockPanel.Dock="Top" Foreground="{DynamicResource Texto}" Margin="0,2,0,6"
-                                   Text="{Binding Text, ElementName=NomeIfc, StringFormat='IFC do projeto inteiro · {0}'}"/>
                         <Grid>
-                        <DataGrid x:Name="Fila" AutomationProperties.AutomationId="Fila" AutomationProperties.Name="Ordem de exportação" IsReadOnly="True">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Tipo" Width="85" Binding="{Binding Item.Tipo}" ElementStyle="{StaticResource TextoCelula}"/>
-                                <DataGridTextColumn Header="Número" Width="110" Binding="{Binding Item.Numero}" ElementStyle="{StaticResource TextoCelula}"/>
-                                <DataGridTextColumn Header="Nome do arquivo" Width="*" Binding="{Binding Arquivo}" ElementStyle="{StaticResource TextoCelula}"/>
-                                <DataGridTextColumn Header="Formatos" Width="218" Binding="{Binding ResumoFormatos}" ElementStyle="{StaticResource TextoCelula}"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                        <TextBlock x:Name="FilaSemLinhas" Text="Marque itens em Conteúdo para montar a fila de exportação.">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource EstadoVazio}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding HasItems, ElementName=Fila}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                            <DataGrid x:Name="ArquivosPrevistos" AutomationProperties.Name="Arquivos previstos em ordem de exportação"
+                                      AutomationProperties.AutomationId="ArquivosPrevistos" IsReadOnly="True" Visibility="Collapsed">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Formato" Width="100" Binding="{Binding Formato}" ElementStyle="{StaticResource TextoCelula}"/>
+                                    <DataGridTextColumn Header="Nome do arquivo" Width="*" Binding="{Binding Arquivo}" ElementStyle="{StaticResource TextoCelula}"/>
+                                    <DataGridTextColumn Header="Origem" Width="186" Binding="{Binding Origem}" ElementStyle="{StaticResource TextoCelula}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <Grid x:Name="OrdemItens">
+                                <DataGrid x:Name="Fila" AutomationProperties.AutomationId="Fila" AutomationProperties.Name="Ordem de exportação" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Tipo" Width="85" Binding="{Binding Item.Tipo}" ElementStyle="{StaticResource TextoCelula}"/>
+                                        <DataGridTextColumn Header="Número" Width="110" Binding="{Binding Item.Numero}" ElementStyle="{StaticResource TextoCelula}"/>
+                                        <DataGridTextColumn Header="Nome individual" Width="*" Binding="{Binding Arquivo}" ElementStyle="{StaticResource TextoCelula}"/>
+                                        <DataGridTextColumn Header="Formatos" Width="218" Binding="{Binding ResumoFormatos}" ElementStyle="{StaticResource TextoCelula}"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <TextBlock Text="Escolha formatos e marque itens compatíveis em Conteúdo.">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource EstadoVazio}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasItems, ElementName=Fila}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
                         </Grid>
                     </DockPanel>
                 </Grid>
@@ -831,8 +896,22 @@
         <Border Grid.Row="3" Padding="26,12" Background="{DynamicResource Cartao}" BorderBrush="{DynamicResource Borda}" BorderThickness="0,1,0,0">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <TextBlock x:Name="Contagem" Margin="0,0,14,0" Foreground="{DynamicResource TextoSecundario}" FontSize="13"
-                           TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <StackPanel Margin="0,0,14,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="Contagem" FontSize="13" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource TextoSecundario}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedIndex, ElementName=Etapas}" Value="3">
+                                        <Setter Property="Foreground" Value="{DynamicResource Texto}"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock x:Name="FormatosFila" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextoSecundario}" Visibility="Collapsed"/>
+                </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <Button x:Name="Cancelar" Content="Cancelar" IsCancel="True" Background="Transparent" BorderThickness="0" Margin="0,0,8,0"/>
                     <Button x:Name="Anterior" Content="Voltar" AutomationProperties.AutomationId="Anterior" Margin="0,0,8,0">

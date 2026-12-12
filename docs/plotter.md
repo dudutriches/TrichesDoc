@@ -20,11 +20,19 @@ Em **Padrões de nome**, crie ou edite um perfil e ordene os componentes. Um sep
 
 Em **Nomenclatura**, escolha o perfil do lote ou **Modelo livre** para usar `POS-{Número} - {Nome}` nas pranchas. Clique duas vezes em uma célula de nome para ajustar uma saída. **Restaurar nome** reaplica a regra à linha. O PDF combinado e o IFC do projeto têm campos próprios.
 
+## Conferência antes de exportar
+
+Nas etapas **Formatos** e **Conteúdo**, a seleção usa vermelho para PDF, azul para DWG, roxo para IFC, laranja para imagem e verde para Excel. As mesmas cores identificam o formato ativo nas regras.
+
+Em **Exportação**, o rodapé conta os arquivos principais por formato. Por exemplo, seis folhas em PDF combinado e DWG geram um PDF e seis DWGs. Clique em **Ver arquivos** para conferir os nomes e a origem de cada saída. **Ver ordem dos itens** volta à organização das folhas. Se houver apenas o IFC do projeto, a lista de arquivos aparece diretamente. Quando a extensão de uma imagem depende da vista, a lista indica as duas possibilidades.
+
 ## Acompanhamento
 
-A fila exibe cada saída com seu formato, nome e resultado. As linhas ficam verdes assim que o arquivo é publicado. Ao selecionar uma linha concluída, o verde fica mais intenso. A coluna **Estado** mantém o texto de cada resultado, inclusive quando há aviso.
+A fila exibe cada saída com seu formato, nome e resultado. A linha em andamento fica azul, as falhas ficam em vermelho e os arquivos publicados ficam em verde. O resumo informa quantos arquivos foram gerados, quantos tiveram aviso e quantas falhas e pendências restam. Selecione uma falha ou aviso para ler e copiar o motivo completo. **Ver log** abre o registro do dia.
 
-**Interromper** pausa o lote entre chamadas ao Revit. **Retomar** continua as saídas pendentes. **Tentar falhas novamente** repete as saídas que falharam e conserva as já concluídas. Clique duas vezes em uma saída concluída para abri-la. Os DWGs ficam ao lado dos PDFs na pasta escolhida, sem subpastas por prancha. Mantenha os arquivos auxiliares e as referências externas junto aos desenhos. A Plotter reutiliza um auxiliar de mesmo nome e conteúdo. Se o conteúdo for diferente, ela informa o conflito e preserva os arquivos existentes. As pastas de exportações anteriores permanecem intactas.
+**Interromper** pausa o lote entre chamadas ao Revit. **Retomar** continua as saídas pendentes. **Repetir falhas** tenta gerar somente as saídas que falharam, com os mesmos nomes e a mesma pasta. Para mudar o destino ou o nome, use **Nova exportação**. Clique duas vezes em uma saída concluída para abri-la.
+
+Os DWGs ficam ao lado dos PDFs na pasta escolhida, sem subpastas por prancha. Mantenha os arquivos auxiliares e as referências externas junto aos desenhos. A Plotter reutiliza um auxiliar de mesmo nome e conteúdo. Se o conteúdo for diferente, ela informa o conflito e preserva os arquivos existentes. As pastas de exportações anteriores permanecem intactas.
 
 ## Referência funcional do UnMEP
 

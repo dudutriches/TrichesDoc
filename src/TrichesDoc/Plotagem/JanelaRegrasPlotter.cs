@@ -104,8 +104,9 @@ namespace TrichesDoc.Plotagem
                 FormatoPlotagem.Imagem,FormatoPlotagem.Excel})
             {
                 var botao = Botao(Nome(formato), () => MostrarFormato(formato));
+                botao.SetResourceReference(FrameworkElement.StyleProperty, "CategoriaFormato");
                 botao.HorizontalContentAlignment = HorizontalAlignment.Left;
-                botao.Margin = new Thickness(0,0,0,5);
+                botao.Margin = new Thickness(0,0,0,4);
                 _menu.Children.Add(botao);
                 _categorias.Add(formato,botao);
                 ConstruirPagina(formato);
@@ -151,7 +152,10 @@ namespace TrichesDoc.Plotagem
                 conteudo.Children.Add(_icone(par.Key,26,ativo));
                 conteudo.Children.Add(new TextBlock { Text = Nome(par.Key), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6,0,0,0) });
                 par.Value.Content = conteudo;
-                Realcar(par.Value,ativo);
+                var cor = "Cor" + par.Key;
+                par.Value.SetResourceReference(Control.BackgroundProperty, ativo ? cor : "Cartao");
+                par.Value.SetResourceReference(Control.BorderBrushProperty, ativo ? cor : "BordaControle");
+                AutomationProperties.SetItemStatus(par.Value, ativo ? "Selecionado" : "");
                 _paginas[par.Key].Visibility = ativo ? Visibility.Visible : Visibility.Collapsed;
             }
         }

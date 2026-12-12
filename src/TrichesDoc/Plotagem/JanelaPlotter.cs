@@ -25,6 +25,7 @@ namespace TrichesDoc.Plotagem
         private readonly DataGrid _tabela;
         private readonly DataGrid _nomes;
         private readonly DataGrid _fila;
+        private readonly DataGrid _arquivos;
         private readonly TabControl _etapas;
         private readonly ComboBox _filtro;
         private readonly TextBox _busca;
@@ -87,6 +88,7 @@ namespace TrichesDoc.Plotagem
             _tabela = Controle<DataGrid>("Tabela");
             _nomes = Controle<DataGrid>("Nomenclatura");
             _fila = Controle<DataGrid>("Fila");
+            _arquivos = Controle<DataGrid>("ArquivosPrevistos");
             _etapas = Controle<TabControl>("Etapas");
             _filtro = Controle<ComboBox>("FiltroTipo");
             _busca = Controle<TextBox>("Busca");
@@ -127,9 +129,9 @@ namespace TrichesDoc.Plotagem
             {
                 if (e.OriginalSource != _etapas) return;
                 EncerrarEdicao();
-                if (_etapas.SelectedIndex == 3) MostrarAtualizacoesIfc();
                 AtualizarContagem();
             };
+            Controle<Button>("VerArquivos").Click += (s, e) => MostrarPlano(_arquivos.Visibility != Visibility.Visible);
             Controle<Button>("Anterior").Click += (s, e) => _etapas.SelectedIndex--;
             Controle<Button>("Avancar").Click += (s, e) => _etapas.SelectedIndex++;
             Controle<Button>("Subir").Click += (s, e) => Mover(-1);
@@ -199,6 +201,12 @@ namespace TrichesDoc.Plotagem
 
         private void AtualizarContagem()
         {
+            Controle<TextBlock>("FormatosFila").Visibility = Visibility.Collapsed;
+            if (_etapas.SelectedIndex == 3)
+            {
+                MostrarPlano(_arquivos.Visibility == Visibility.Visible);
+                return;
+            }
             int total = _marcados.Count;
             var contagem = Controle<TextBlock>("Contagem");
             string resumo = total == 1 ? "1 item marcado" : $"{total} itens marcados";
@@ -295,7 +303,6 @@ namespace TrichesDoc.Plotagem
             Controle<CheckBox>("Mesclar").IsEnabled = dwg;
             Controle<ComboBox>("Configuracao").IsEnabled = dwg;
             Controle<Label>("RotuloConfiguracao").IsEnabled = dwg;
-            var ativos = new List<string>();
             var mascara = FormatoPlotagem.Nenhum;
             foreach (var par in _colunasFormatos)
             {
@@ -303,28 +310,84 @@ namespace TrichesDoc.Plotagem
                 bool ativo = Marcado(nome);
                 Controle<ContentControl>("Icone" + nome).Content = IconesPlotter.CriarIcone(par.Key, 38, ativo);
                 par.Value.Visibility = ativo ? Visibility.Visible : Visibility.Collapsed;
-                if (ativo) { ativos.Add(RotuloFormato(par.Key)); mascara |= par.Key; }
+                if (ativo) mascara |= par.Key;
             }
             if (_formatosAtivos != mascara) AplicarFormatos(mascara);
-            Controle<TextBlock>("IfcNaFila").Visibility = visibilidadeIfc;
-            Controle<TextBlock>("FilaSemLinhas").Text = visibilidadeIfc == Visibility.Visible
-                ? "O IFC do projeto inteiro está incluído." : "Marque itens em Conteúdo para montar a fila de exportação.";
-            Controle<Button>("Exportar").IsEnabled = ativos.Count > 0;
-            Controle<TextBlock>("FormatosFila").Text = string.Join(" + ", ativos);
-            if (_etapas.SelectedIndex == 3) MostrarAtualizacoesIfc();
+            else if (_etapas.SelectedIndex == 3) AtualizarContagem();
         }
 
-        private void MostrarAtualizacoesIfc()
+        private void MostrarPlano(bool verArquivos)
+        {
+            // A lista segue o mesmo plano da exportação, inclusive depois de reordenar os itens.
+            var pedido = CriarPedido();
+            var saidas = pedido.Planejar();
+            var formatos = Controle<TextBlock>("FormatosFila");
+            formatos.Visibility = saidas.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            formatos.Text = string.Join(" · ", saidas.GroupBy(s => s.Formato).OrderBy(g => g.Key).Select(g =>
+            {
+                int total = g.Count();
+                string nome = g.Key == FormatoPlotagem.Imagem ? (total == 1 ? "imagem" : "imagens") : RotuloFormato(g.Key);
+                return $"{total}\u00A0{nome}";
+            }));
+            Controle<TextBlock>("Contagem").Text = saidas.Count == 0 ? "Nenhum arquivo previsto" :
+                saidas.Count == 1 ? "1 arquivo previsto" : $"{saidas.Count} arquivos previstos";
+            Controle<Button>("Exportar").IsEnabled = saidas.Count > 0;
+
+            bool apenasProjeto = pedido.Itens.Count == 0 && saidas.Count > 0;
+            verArquivos = apenasProjeto || (verArquivos && saidas.Count > 0);
+            var alternar = Controle<Button>("VerArquivos");
+            alternar.Content = verArquivos ? "Ver ordem dos itens" : "Ver arquivos";
+            alternar.Visibility = apenasProjeto || saidas.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            Controle<TextBlock>("TituloFila").Text = verArquivos ? "Arquivos previstos" : "Ordem dos itens";
+            Controle<StackPanel>("AcoesOrdem").Visibility = verArquivos || saidas.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            Controle<Grid>("OrdemItens").Visibility = verArquivos ? Visibility.Collapsed : Visibility.Visible;
+            _arquivos.Visibility = verArquivos ? Visibility.Visible : Visibility.Collapsed;
+            _arquivos.ItemsSource = verArquivos ? saidas.Select((saida, indice) => new
+            {
+                Formato = RotuloFormato(saida.Formato),
+                Arquivo = NomePrevisto(saida),
+                Origem = OrigemPrevista(saida, indice == 0 && pedido.CombinarPdf)
+            }).ToList() : null;
+            MostrarAtualizacoesIfc(saidas.Any(s => s.Formato == FormatoPlotagem.Ifc));
+        }
+
+        private void MostrarAtualizacoesIfc(bool exportaIfc)
         {
             var aviso = Controle<TextBlock>("AtualizacoesIfc");
             var alteracoes = new List<string>();
-            if (Marcado("Ifc") && (Marcado("IfcGlobal") || _linhas.Any(l => l.UsaIfc)))
+            if (exportaIfc)
             {
                 if (_regras.Ifc.ArmazenarGuidsNoProjeto) alteracoes.Add("os GUIDs dos elementos");
                 if (_regras.Ifc.AtualizarEnderecoDoProjeto) alteracoes.Add("o endereço do projeto");
             }
             aviso.Visibility = alteracoes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             aviso.Text = "Após exportar o IFC, a Plotter atualizará " + string.Join(" e ", alteracoes) + " no Revit.";
+        }
+
+        private static string OrigemPrevista(SaidaPlotagem saida, bool combinado)
+        {
+            if (saida.Itens.Count == 0) return "Projeto inteiro";
+            if (combinado && saida.Formato == FormatoPlotagem.Pdf)
+                return saida.Itens.Count == 1 ? "Combinado · 1 item" : $"Combinado · {saida.Itens.Count} itens";
+            var item = saida.Itens[0];
+            return item.Tipo + " " + (string.IsNullOrEmpty(item.Numero) ? item.Nome : item.Numero);
+        }
+
+        private string NomePrevisto(SaidaPlotagem saida)
+        {
+            if (string.IsNullOrWhiteSpace(saida.Nome)) return "Nome em branco";
+            switch (saida.Formato)
+            {
+                case FormatoPlotagem.Pdf: return saida.Nome + ".pdf";
+                case FormatoPlotagem.Dwg: return saida.Nome + ".dwg";
+                case FormatoPlotagem.Excel: return saida.Nome + ".xlsx";
+                case FormatoPlotagem.Ifc: return saida.Nome + _regras.Ifc.Extensao;
+                case FormatoPlotagem.Imagem:
+                    // Quando há duas extensões possíveis, a vista determina qual o Revit gerará.
+                    var extensoes = _regras.Imagem.Extensoes().ToArray();
+                    return saida.Nome + (extensoes.Length == 1 ? extensoes[0] : " (" + string.Join(" ou ", extensoes) + ")");
+                default: return saida.Nome;
+            }
         }
 
         private void AplicarFormatos(FormatoPlotagem formatos)
@@ -365,11 +428,10 @@ namespace TrichesDoc.Plotagem
             }
         }
 
-        private void Confirmar()
+        private PedidoPlotagem CriarPedido()
         {
-            EncerrarEdicao();
             int configuracao = Controle<ComboBox>("Configuracao").SelectedIndex;
-            var pedido = new PedidoPlotagem
+            return new PedidoPlotagem
             {
                 Itens = _linhas.Where(l => l.Marcado).Select(l => l.Item).ToList(),
                 Pdf = Marcado("Pdf"),
@@ -384,6 +446,12 @@ namespace TrichesDoc.Plotagem
                 Pasta = Controle<TextBox>("Pasta").Text.Trim(),
                 NomePdf = Controle<TextBox>("NomePdf").Text.Trim()
             };
+        }
+
+        private void Confirmar()
+        {
+            EncerrarEdicao();
+            var pedido = CriarPedido();
             var campoPadrao = Controle<TextBox>("PadraoPranchas");
             if (_regras.PerfisNome.Ativo == null && pedido.Planejar().Any(saida =>
                 saida.Itens.Any(i => i.Tipo == "Folha") && (saida.Formato != FormatoPlotagem.Pdf || !pedido.CombinarPdf || pedido.PdfIndividualTambem)) &&
