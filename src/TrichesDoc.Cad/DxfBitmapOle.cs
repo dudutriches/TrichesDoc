@@ -158,12 +158,13 @@ namespace TrichesDoc.Cad
             }
         }
 
-        internal static byte[] HashPixels(Stream storage)
+        internal static byte[] HashPixels(Stream storage, string pastaTemporaria = null)
         {
-            string arquivo = Path.GetTempFileName();
+            string arquivo = Path.Combine(pastaTemporaria ?? Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".ole");
             try
             {
-                using (var destino = File.OpenWrite(arquivo)) storage.CopyTo(destino);
+                using (var destino = new FileStream(arquivo, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    storage.CopyTo(destino);
                 return EmSta(() => HashArquivo(arquivo));
             }
             finally { LimpezaTemporaria.Arquivo(arquivo); }

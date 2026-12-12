@@ -95,6 +95,8 @@ namespace TrichesDoc.Cad
             }
             // O recibo identifica a perda de comunicação sem depender do idioma do Windows.
             catch (COMException ex) when (ex.HResult == unchecked((int)0x800706BA) || // RPC_S_SERVER_UNAVAILABLE
+                                          ex.HResult == unchecked((int)0x800706BE) || // RPC_S_CALL_FAILED
+                                          ex.HResult == unchecked((int)0x800706BF) || // RPC_S_CALL_FAILED_DNE
                                           ex.HResult == unchecked((int)0x80010108))   // RPC_E_DISCONNECTED
             {
                 return new[] { "SESSAO_PERDIDA", ex.Message, ex.ToString() };

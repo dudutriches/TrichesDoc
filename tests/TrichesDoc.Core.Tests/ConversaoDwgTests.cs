@@ -100,8 +100,34 @@ namespace TrichesDoc.Core.Tests
             Assert.Equal("verificado", File.ReadAllText(Path.Combine(destino, "Folha.dwg")));
         }
 
+        [Fact]
+        public void CaminhoRelativoComSubpastaTambemDetectaConflitoComCopiaLocal()
+        {
+            string local = Path.Combine(pasta, "logo.png");
+            string origem = ImagemExterna("logo.png");
+            File.WriteAllText(local, "selo local");
+            File.WriteAllText(origem, "selo externo");
+            var erro = Assert.Throws<InvalidDataException>(() =>
+                ArquivosDwg.ResolverImagem(Original, Path.Combine("imagens", "logo.png"), () => null));
+            Assert.Contains("Folha.dwg", erro.Message);
+            Assert.Contains("logo.png", erro.Message);
+        }
+
+        [Fact]
+        public void MesmoConteudoPermiteCompararOrigemAbertaParaEscrita()
+        {
+            string local = Path.Combine(pasta, "logo.png");
+            string origem = ImagemExterna("logo.png");
+            File.WriteAllText(origem, "selo");
+            File.Copy(origem, local);
+            using (new FileStream(origem, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite))
+                Assert.True(ArquivosDwg.MesmoConteudo(local, origem));
+        }
+
         [Theory]
         [InlineData(unchecked((int)0x800706BA))]
+        [InlineData(unchecked((int)0x800706BE))]
+        [InlineData(unchecked((int)0x800706BF))]
         [InlineData(unchecked((int)0x80010108))]
         public void RepeteUmaVezEmOutraSessaoSemPublicarOParcial(int codigo)
         {
