@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using TrichesDoc.Core.Infra;
 
@@ -85,7 +84,7 @@ namespace TrichesDoc.Core.Plotagem
                 if (string.Equals(origem, principal, StringComparison.OrdinalIgnoreCase)) continue;
                 string destino = Path.Combine(pasta, Path.GetFileName(origem));
                 // Várias pranchas podem usar a mesma imagem externa. Nunca renomear uma referência.
-                if (File.Exists(destino) && File.Exists(origem) && MesmoConteudo(origem, destino)) continue;
+                if (File.Exists(destino) && File.Exists(origem) && ArquivosDwg.MesmoConteudo(origem, destino)) continue;
                 if (File.Exists(destino) || Directory.Exists(destino))
                     throw new IOException($"Já existe um arquivo auxiliar diferente no destino: {Path.GetFileName(origem)}. Escolha outra pasta.");
                 novos.Add((origem, destino, Directory.Exists(origem)));
@@ -120,14 +119,6 @@ namespace TrichesDoc.Core.Plotagem
                 }
                 throw;
             }
-        }
-
-        private static bool MesmoConteudo(string origem, string destino)
-        {
-            using (var a = File.OpenRead(origem))
-            using (var b = File.OpenRead(destino))
-            using (var sha = SHA256.Create())
-                return a.Length == b.Length && sha.ComputeHash(a).SequenceEqual(sha.ComputeHash(b));
         }
 
         private static void VerificarDisponivel(string destino)
