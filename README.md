@@ -14,10 +14,10 @@ Em uma planta editável, abra **TrichesDoc → Detalhamento → Detalhar Automá
 
 Abra **TrichesDoc → Exportação → Plotter**. As instruções abaixo descrevem a implementação ampliada nesta revisão. O instalador publicado na release 1.0.0 oferece PDF e DWG.
 
-1. **Formatos.** Selecione PDF, DWG, IFC, imagem ou Excel. O ícone ganha a cor do formato escolhido. Em **Configurações → Regras de exportação**, defina as opções que quer reutilizar e clique em **Salvar**. As escolhas rápidas de PDF e DWG na tela de formatos valem para o lote.
+1. **Formatos.** Selecione PDF, DWG, IFC, imagem ou Excel. O fundo e o ícone assumem a cor do formato escolhido. Em **Configurações → Regras de exportação**, defina as opções que quer reutilizar e clique em **Salvar**. As escolhas rápidas de PDF e DWG na tela de formatos valem para o lote.
 2. **Conteúdo.** Marque as folhas, vistas e tabelas. Use a busca e **Filtrar tipos** para reduzir a lista. As colunas de formato permitem escolher saídas diferentes por item. Para exportar o modelo completo em IFC, marque **IFC do projeto**.
 3. **Nomenclatura.** No modelo livre das pranchas, `POS-{Número} - {Nome}` produz, por exemplo, `POS-H01 - Térreo.pdf`. Em **Configurações → Padrões de nome**, crie um perfil com texto, separadores e parâmetros do Revit. Os perfis podem ser importados e exportados em JSON. Confira a prévia, edite uma linha ou use **Restaurar nome**.
-4. **Exportação.** Escolha a pasta e a ordem das páginas. Use as setas, arraste uma linha ou ordene por número. Clique em **Exportar** para acompanhar cada saída. A fila permite interromper entre arquivos, retomar, repetir falhas e abrir a pasta. Se um destino já existir, a Plotter preserva o arquivo e identifica o conflito. [Regras por formato](docs/plotter.md)
+4. **Exportação.** Escolha a pasta e a ordem das páginas. Use as setas, arraste uma linha ou ordene por número. Confira os totais por formato no rodapé e clique em **Ver arquivos** para revisar os nomes previstos. Clique em **Exportar** para acompanhar cada saída. A fila permite interromper entre arquivos, retomar, repetir falhas e abrir a pasta. Se um destino já existir, a Plotter preserva o arquivo e identifica o conflito. [Regras por formato](docs/plotter.md)
 
 ### Imagens da prancha e do selo
 
