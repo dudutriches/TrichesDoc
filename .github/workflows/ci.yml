@@ -36,7 +36,7 @@ jobs:
           foreach ($script in $scripts) {
             $erros = $null
             [void][Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$null, [ref]$erros)
-            if ($erros) { throw "$($script.Name) — $erros" }
+            if ($erros) { throw "$($script.Name) - $erros" }
             if ($analisador) {
               $falhas = Invoke-ScriptAnalyzer -Path $script.FullName -Severity Error
               if ($falhas) { throw ($falhas | Out-String) }
