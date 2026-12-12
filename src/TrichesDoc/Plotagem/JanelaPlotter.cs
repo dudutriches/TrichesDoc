@@ -36,15 +36,17 @@ namespace TrichesDoc.Plotagem
         private readonly ListCollectionView _marcados;
         private readonly string[] _configuracoesDwg;
         private readonly int _filtroInicial;
+        private readonly string _referenciaPasta;
         private FormatoPlotagem _formatosAtivos;
         private PedidoPlotagem _pedido;
         private bool _alterandoVisiveis;
 
         public static PedidoPlotagem Escolher(IntPtr owner, List<ItemPlotagem> itens,
             string[] configuracoesDwg, string nomeProjeto, IParametrosNome parametros = null,
-            IReadOnlyDictionary<string, RegrasIfc> setupsIfc = null, Action<ResourceDictionary> obterEstilo = null)
+            IReadOnlyDictionary<string, RegrasIfc> setupsIfc = null, Action<ResourceDictionary> obterEstilo = null,
+            string referenciaPasta = null)
         {
-            var plotter = new JanelaPlotter(itens, configuracoesDwg, nomeProjeto, parametros, setupsIfc);
+            var plotter = new JanelaPlotter(itens, configuracoesDwg, nomeProjeto, parametros, setupsIfc, referenciaPasta);
             if (owner != IntPtr.Zero)
                 new WindowInteropHelper(plotter._janela).Owner = owner;
             if (plotter._janela.ShowDialog() != true) return null;
@@ -53,8 +55,9 @@ namespace TrichesDoc.Plotagem
         }
 
         private JanelaPlotter(List<ItemPlotagem> itens, string[] configuracoesDwg, string nomeProjeto,
-            IParametrosNome parametros, IReadOnlyDictionary<string, RegrasIfc> setupsIfc)
+            IParametrosNome parametros, IReadOnlyDictionary<string, RegrasIfc> setupsIfc, string referenciaPasta)
         {
+            _referenciaPasta = referenciaPasta;
             using (var recurso = typeof(JanelaPlotter).Assembly.GetManifestResourceStream(
                 "TrichesDoc.Plotagem.JanelaPlotter.xaml"))
             {
@@ -144,6 +147,8 @@ namespace TrichesDoc.Plotagem
             foreach (string nome in new[] { "Pdf", "Dwg", "Ifc", "Imagem", "Excel", "IfcGlobal", "Combinar", "AmbosPdf" })
                 Controle<CheckBox>(nome).Click += (s, e) => AtualizarFormatos();
             Controle<Button>("Procurar").Click += (s, e) => EscolherPasta();
+            Controle<TextBox>("Pasta").TextChanged += (s, e) => AoMudarPasta();
+            Controle<CheckBox>("UsarSubpastas").Click += (s, e) => MostrarPlano(_arquivos.Visibility == Visibility.Visible);
             Controle<Button>("Exportar").Click += (s, e) => Confirmar();
             AtualizarFiltro();
             AtualizarFormatos();
@@ -305,8 +310,35 @@ namespace TrichesDoc.Plotagem
             else if (_etapas.SelectedIndex == 3) AtualizarContagem();
         }
 
+        private void AoMudarPasta()
+        {
+            if (_etapas.SelectedIndex == 3) MostrarPlano(_arquivos.Visibility == Visibility.Visible);
+            else AtualizarSubpastas();
+        }
+
+        private void AtualizarSubpastas()
+        {
+            string pasta = Controle<TextBox>("Pasta").Text.Trim();
+            var encontradas = new List<string>();
+            if (Marcado("Pdf") && PedidoPlotagem.SubpastaFormato(pasta, FormatoPlotagem.Pdf) is string pdf) encontradas.Add(pdf);
+            if (Marcado("Dwg") && PedidoPlotagem.SubpastaFormato(pasta, FormatoPlotagem.Dwg) is string dwg) encontradas.Add(dwg);
+            var opcao = Controle<CheckBox>("UsarSubpastas");
+            if (encontradas.Count == 0)
+            {
+                opcao.Visibility = Visibility.Collapsed;
+                return;
+            }
+            string texto = encontradas.Count == 1
+                ? $"Direcionar para a subpasta existente ({encontradas[0]})"
+                : $"Direcionar para as subpastas existentes ({string.Join(" e ", encontradas)})";
+            opcao.Content = texto;
+            AutomationProperties.SetName(opcao, texto);
+            opcao.Visibility = Visibility.Visible;
+        }
+
         private void MostrarPlano(bool verArquivos)
         {
+            AtualizarSubpastas();
             // A lista segue o mesmo plano da exportação, inclusive depois de reordenar os itens.
             var pedido = CriarPedido();
             var saidas = pedido.Planejar();
@@ -334,7 +366,7 @@ namespace TrichesDoc.Plotagem
             _arquivos.ItemsSource = verArquivos ? saidas.Select((saida, indice) => new
             {
                 Formato = Linha.RotuloFormato(saida.Formato),
-                Arquivo = NomePrevisto(saida),
+                Arquivo = NomePrevisto(pedido, saida),
                 Origem = OrigemPrevista(saida, indice == 0 && pedido.CombinarPdf)
             }).ToList() : null;
             MostrarAtualizacoesIfc(saidas.Any(s => s.Formato == FormatoPlotagem.Ifc));
@@ -368,21 +400,25 @@ namespace TrichesDoc.Plotagem
             return item.Tipo + " " + (string.IsNullOrEmpty(item.Numero) ? item.Nome : item.Numero);
         }
 
-        private string NomePrevisto(SaidaPlotagem saida)
+        private string NomePrevisto(PedidoPlotagem pedido, SaidaPlotagem saida)
         {
             if (string.IsNullOrWhiteSpace(saida.Nome)) return "Nome em branco";
+            string nomeArquivo;
             switch (saida.Formato)
             {
-                case FormatoPlotagem.Pdf: return saida.Nome + ".pdf";
-                case FormatoPlotagem.Dwg: return saida.Nome + ".dwg";
-                case FormatoPlotagem.Excel: return saida.Nome + ".xlsx";
-                case FormatoPlotagem.Ifc: return saida.Nome + _regras.Ifc.Extensao;
+                case FormatoPlotagem.Pdf: nomeArquivo = saida.Nome + ".pdf"; break;
+                case FormatoPlotagem.Dwg: nomeArquivo = saida.Nome + ".dwg"; break;
+                case FormatoPlotagem.Excel: nomeArquivo = saida.Nome + ".xlsx"; break;
+                case FormatoPlotagem.Ifc: nomeArquivo = saida.Nome + _regras.Ifc.Extensao; break;
                 case FormatoPlotagem.Imagem:
                     // Quando há duas extensões possíveis, a vista determina qual o Revit gerará.
                     var extensoes = _regras.Imagem.Extensoes().ToArray();
-                    return saida.Nome + (extensoes.Length == 1 ? extensoes[0] : " (" + string.Join(" ou ", extensoes) + ")");
-                default: return saida.Nome;
+                    nomeArquivo = saida.Nome + (extensoes.Length == 1 ? extensoes[0] : " (" + string.Join(" ou ", extensoes) + ")");
+                    break;
+                default: nomeArquivo = saida.Nome; break;
             }
+            string subpasta = pedido.SubpastaDestino(saida.Formato);
+            return subpasta == null ? nomeArquivo : Path.Combine(subpasta, nomeArquivo);
         }
 
         private void AplicarFormatos(FormatoPlotagem formatos)
@@ -415,8 +451,8 @@ namespace TrichesDoc.Plotagem
             using (var dialogo = new Forms.FolderBrowserDialog())
             {
                 dialogo.Description = "Selecione a pasta dos arquivos exportados";
-                if (Directory.Exists(pasta.Text))
-                    dialogo.SelectedPath = pasta.Text;
+                string inicial = ArquivosPlotagem.PastaInicial(pasta.Text, _referenciaPasta);
+                if (inicial != null) dialogo.SelectedPath = inicial;
                 var owner = new DonoDialogo(new WindowInteropHelper(_janela).Handle);
                 if (dialogo.ShowDialog(owner) == Forms.DialogResult.OK)
                     pasta.Text = dialogo.SelectedPath;
@@ -438,6 +474,7 @@ namespace TrichesDoc.Plotagem
                 MesclarDwg = Marcado("Mesclar"),
                 ConfiguracaoDwg = ConfiguracaoSelecionada(),
                 Pasta = Controle<TextBox>("Pasta").Text.Trim(),
+                UsarSubpastas = Marcado("UsarSubpastas"),
                 NomePdf = Controle<TextBox>("NomePdf").Text.Trim()
             };
         }

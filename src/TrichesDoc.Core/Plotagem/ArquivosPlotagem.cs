@@ -74,7 +74,7 @@ namespace TrichesDoc.Core.Plotagem
             }
         }
 
-        // Manter os caminhos relativos de PCP, XRefs e imagens sem criar uma pasta por folha.
+        // Manter os caminhos relativos de XRefs e imagens sem criar uma pasta por folha; ignorar o .pcp legado do Revit.
         // Validar o conjunto primeiro. O DWG principal só aparece quando todas as dependências existem.
         private static void PublicarDwg(string temporaria, string pasta, string principal, string arquivo)
         {
@@ -82,6 +82,7 @@ namespace TrichesDoc.Core.Plotagem
             foreach (string origem in Directory.EnumerateFileSystemEntries(temporaria))
             {
                 if (string.Equals(origem, principal, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!Directory.Exists(origem) && string.Equals(Path.GetExtension(origem), ".pcp", StringComparison.OrdinalIgnoreCase)) continue;
                 string destino = Path.Combine(pasta, Path.GetFileName(origem));
                 // Várias pranchas podem usar a mesma imagem externa. Nunca renomear uma referência.
                 if (File.Exists(destino) && File.Exists(origem) && ArquivosDwg.MesmoConteudo(origem, destino)) continue;
@@ -119,6 +120,29 @@ namespace TrichesDoc.Core.Plotagem
                 }
                 throw;
             }
+        }
+
+        internal static string PastaInicial(string digitada, string referencia)
+        {
+            foreach (string candidata in new[] { digitada, referencia })
+            {
+                if (string.IsNullOrWhiteSpace(candidata) || candidata.IndexOf("://", StringComparison.Ordinal) >= 0) continue;
+                try
+                {
+                    string atual = candidata.Trim();
+                    if (!Path.IsPathRooted(atual)) continue;
+                    atual = Path.GetFullPath(atual);
+                    while (!string.IsNullOrWhiteSpace(atual))
+                    {
+                        if (Directory.Exists(atual)) return atual;
+                        atual = Path.GetDirectoryName(atual);
+                    }
+                }
+                catch (Exception ex) when (ex is ArgumentException || ex is PathTooLongException || ex is NotSupportedException)
+                {
+                }
+            }
+            return null;
         }
 
         private static void VerificarDisponivel(string destino)

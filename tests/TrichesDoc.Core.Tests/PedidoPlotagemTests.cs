@@ -94,5 +94,32 @@ namespace TrichesDoc.Core.Tests
             p.Itens.Add(new ItemPlotagem { Arquivo = "Folha", Formatos = FormatoPlotagem.Nenhum });
             Assert.Throws<ArgumentException>(() => p.Validar());
         }
+
+        [Fact]
+        public void DirecionaPdfEDwgParaSubpastasExistentesSemCriarNovas()
+        {
+            string raiz = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "plotter-sub-" + Guid.NewGuid().ToString("N"))).FullName;
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(raiz, "pdf"));
+                File.WriteAllText(Path.Combine(raiz, "DWG"), "arquivo");
+                Assert.Equal("pdf", PedidoPlotagem.SubpastaFormato(raiz, FormatoPlotagem.Pdf));
+                Assert.Null(PedidoPlotagem.SubpastaFormato(raiz, FormatoPlotagem.Dwg));
+                Assert.Null(PedidoPlotagem.SubpastaFormato(raiz, FormatoPlotagem.Ifc));
+
+                File.Delete(Path.Combine(raiz, "DWG"));
+                Directory.CreateDirectory(Path.Combine(raiz, "DWG"));
+                var pedido = new PedidoPlotagem { Pasta = raiz, UsarSubpastas = true };
+                Assert.Equal("pdf", pedido.SubpastaDestino(FormatoPlotagem.Pdf));
+                Assert.Equal("DWG", pedido.SubpastaDestino(FormatoPlotagem.Dwg));
+                Assert.Null(pedido.SubpastaDestino(FormatoPlotagem.Excel));
+                Assert.Null(pedido.SubpastaDestino(FormatoPlotagem.Imagem));
+
+                pedido.UsarSubpastas = false;
+                Assert.Null(pedido.SubpastaDestino(FormatoPlotagem.Pdf));
+                Assert.Null(pedido.SubpastaDestino(FormatoPlotagem.Dwg));
+            }
+            finally { Directory.Delete(raiz, true); }
+        }
     }
 }
