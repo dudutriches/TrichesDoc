@@ -9,6 +9,7 @@ using System.Runtime.InteropServices;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using TrichesDoc.Core.Documentacao;
+using TrichesDoc.Core.Infra;
 
 namespace TrichesDoc.Revit.Documentacao
 {
@@ -187,9 +188,10 @@ namespace TrichesDoc.Revit.Documentacao
                     return new DetalhamentoRaster(bitmap, bounds);
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 // Sem imagem comprovada, a coleta mantém os obstáculos nativos conservadores.
+                Log.Erro($"Detalhamento sem imagem da vista {view.Name}. Usando obstáculos nativos.", ex);
                 return null;
             }
             finally

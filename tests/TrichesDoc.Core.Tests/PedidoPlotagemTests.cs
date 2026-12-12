@@ -12,6 +12,38 @@ namespace TrichesDoc.Core.Tests
         private static PedidoPlotagem Pedido() => new PedidoPlotagem { Pasta = Path.GetTempPath() };
 
         [Fact]
+        public void RecusaFilaVaziaSemFormatoOuPastaInexistente()
+        {
+            var p = Pedido();
+            p.Pdf = true;
+            Assert.Throws<ArgumentException>(() => p.Validar());
+            p.Itens.Add(new ItemPlotagem { Arquivo = "Válido" });
+            p.Pdf = false;
+            Assert.Throws<ArgumentException>(() => p.Validar());
+            p.Pdf = true;
+            p.Pasta = Path.Combine(p.Pasta, Guid.NewGuid().ToString("N"));
+            Assert.Throws<ArgumentException>(() => p.Validar());
+        }
+
+        [Theory]
+        [InlineData("con")]
+        [InlineData("LPT1.txt")]
+        [InlineData("pasta/arquivo")]
+        [InlineData("inválido?")]
+        [InlineData(" ")]
+        public void RecusaNomesInvalidosNaFolhaENoPdfCombinado(string nome)
+        {
+            var p = Pedido();
+            p.Pdf = true;
+            p.Itens.Add(new ItemPlotagem { Arquivo = nome });
+            Assert.Throws<ArgumentException>(() => p.Validar());
+            p.Itens[0].Arquivo = "Válido";
+            p.CombinarPdf = true;
+            p.NomePdf = nome;
+            Assert.Throws<ArgumentException>(() => p.Validar());
+        }
+
+        [Fact]
         public void CombinadoUsaSoAsLinhasComPdfNaOrdemDaFila()
         {
             var p = Pedido();

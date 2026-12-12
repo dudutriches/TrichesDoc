@@ -1,0 +1,20 @@
+name: Testes do TrichesDoc
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Núcleo .NET Framework
+        run: dotnet test tests/TrichesDoc.Core.Tests/TrichesDoc.Core.Tests.csproj -c Release -- xUnit.ShadowCopy=false
+      - name: Interface WebView2
+        run: node --test tests/ui/*.test.mjs
