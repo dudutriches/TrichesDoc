@@ -256,7 +256,6 @@ namespace TrichesDoc.Plotagem
             var aviso = Controle<TextBlock>("ErroPadraoPranchas");
             aviso.Text = erro;
             aviso.Visibility = erro == null ? Visibility.Collapsed : Visibility.Visible;
-            if (erro != null) return;
 
             foreach (var linha in _linhas.Where(l => l.Marcado))
                 AplicarNomeAtual(linha, false);
@@ -355,6 +354,8 @@ namespace TrichesDoc.Plotagem
                 "Após exportar o IFC, a Plotter atualizará " + string.Join(" e ", alteracoes) + " no Revit.";
             if (endereco.Length > 0)
                 aviso.Text += (aviso.Text.Length > 0 ? "\n" : "") + "Endereço deste lote — " + endereco.Replace(Environment.NewLine, ", ");
+            else if (exportaIfc && _regras.Ifc.TemAlteracaoEndereco)
+                aviso.Text += (aviso.Text.Length > 0 ? "\n" : "") + "Finalidade/descrição do endereço ajustada para este lote.";
             aviso.Visibility = aviso.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 

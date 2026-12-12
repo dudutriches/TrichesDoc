@@ -165,7 +165,16 @@ namespace TrichesDoc.Plotagem
             var perfil = _regras.PerfisNome.Ativo;
             var modelo = perfil == null && linha.Item.Tipo == "Folha" ? Controle<TextBox>("PadraoPranchas").Text : "";
             if (!forcar && linha.ChavePerfil == _chavePerfil && modelo == linha.ModeloAplicado) return;
-            if (perfil == null && PadraoNomePrancha.Validar(modelo) != null) return;
+            if (perfil == null && PadraoNomePrancha.Validar(modelo) != null)
+            {
+                if (linha.ChavePerfil != null)
+                {
+                    linha.AplicarPadrao(null);
+                    linha.ChavePerfil = null;
+                    linha.ModeloAplicado = "";
+                }
+                return;
+            }
             var nome = perfil != null ? perfil.Formatar(linha.Item, _parametros) :
                 string.IsNullOrWhiteSpace(modelo) ? null : PadraoNomePrancha.Formatar(modelo, linha.Item);
             linha.AplicarPadrao(nome);
@@ -184,6 +193,7 @@ namespace TrichesDoc.Plotagem
                 for (int i = 0; i < destino.Count; i++)
                     if (_linhas[i] != destino[i]) _linhas.Move(_linhas.IndexOf(destino[i]), i);
                 botao.Content = new[] { "Ordenar", "Número ↑", "Número ↓" }[_ordem];
+                AtualizarOrdem();
             };
             _fila.AllowDrop = true;
             _fila.PreviewMouseLeftButtonDown += (s,e) =>
@@ -208,6 +218,7 @@ namespace TrichesDoc.Plotagem
                 _linhas.Move(_linhas.IndexOf(origem), _linhas.IndexOf(alvo));
                 _fila.SelectedItem = origem;
                 OrdemManual();
+                AtualizarOrdem();
             };
         }
 

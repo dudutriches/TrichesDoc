@@ -62,5 +62,20 @@ namespace TrichesDoc.Core.Tests
             }
             finally { File.Delete(arquivo); }
         }
+
+        [Fact]
+        public void FinalidadeOuDescricaoSemCamposDeEnderecoSinalizaAlteracaoMasNaoAutorizaGravarNoProjeto()
+        {
+            var regras = new RegrasIfc
+            {
+                FinalidadeEndereco = "OFFICE",
+                DescricaoEndereco = "Sede"
+            };
+            Assert.Empty(regras.EnderecoDoLote);
+            Assert.True(regras.TemAlteracaoEndereco);
+            regras.Validar(conferirArquivos: false);
+            regras.AtualizarEnderecoDoProjeto = true;
+            Assert.Throws<ArgumentException>(() => regras.Validar(conferirArquivos: false));
+        }
     }
 }
