@@ -38,7 +38,9 @@ namespace TrichesDoc.Plotagem
                 var fabrica = new FrameworkElementFactory(typeof(CheckBox));
                 fabrica.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
                 fabrica.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-                fabrica.SetValue(AutomationProperties.NameProperty, nome);
+                fabrica.SetResourceReference(Control.BackgroundProperty, "Cor" + formato);
+                fabrica.SetResourceReference(Control.ForegroundProperty, "MarcaSobreFormato");
+                fabrica.SetBinding(AutomationProperties.NameProperty, new Binding("Item.Nome") { StringFormat = nome + " · {0}" });
                 fabrica.SetBinding(UIElement.IsEnabledProperty, new Binding("Pode" + formato));
                 fabrica.SetBinding(ToggleButton.IsCheckedProperty, new Binding("Usa" + formato)
                     { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });

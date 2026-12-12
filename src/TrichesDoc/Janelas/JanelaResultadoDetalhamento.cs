@@ -8,6 +8,7 @@ using System.Windows.Interop;
 using Autodesk.Revit.DB;
 using Newtonsoft.Json.Linq;
 using TrichesDoc.Core.Config;
+using TrichesDoc.Core.Documentacao;
 using TrichesDoc.Core.Infra;
 using TrichesDoc.Core.Servicos;
 using TrichesDoc.Revit.Documentacao;
@@ -20,24 +21,34 @@ namespace TrichesDoc.Janelas
         private const string Titulo = "Prévia do Detalhamento Automático";
 
         internal static bool Mostrar(IntPtr dono, UIDocument uidoc, ResultadoDetalhamentoPadrao resultado,
-            IReadOnlyList<PendenciaDetalhamento> ignorados)
+            ConfiguracaoDetalhamentoPadrao configuracao)
         {
+            var ignorados = configuracao.Coleta.Ignorados;
+            string disciplina = configuracao.Disciplina == DisciplinaDetalhamento.Ppci ? "PPCI" : "Hidrossanitário";
+            string escopo = configuracao.ApenasSelecao ? $"Seleção atual ({configuracao.QuantidadeSelecao})" : "Toda a vista ativa";
+            string contexto = $"{disciplina} · {configuracao.NomeVista} · 1:{configuracao.Escala} · {escopo}";
             if (!JanelaWeb.Disponivel())
-                return new JanelaResultadoDetalhamento(dono, uidoc, resultado, ignorados).ShowDialog() == true;
+                return new JanelaResultadoDetalhamento(dono, uidoc, resultado, ignorados, contexto).ShowDialog() == true;
 
-            var linhas = resultado.Pendencias.Concat(ignorados).ToArray();
-            var ids = new HashSet<long>(linhas.Where(linha => linha.Id.HasValue).Select(linha => linha.Id.Value));
+            var ids = new HashSet<long>();
+            JArray Linhas(IEnumerable<PendenciaDetalhamento> ocorrencias) => new JArray(ocorrencias.Select(linha =>
+            {
+                if (linha.Id.HasValue) ids.Add(linha.Id.Value);
+                return new JObject
+                {
+                    ["id"] = linha.Id?.ToString(CultureInfo.InvariantCulture),
+                    ["motivo"] = linha.Motivo
+                };
+            }));
             var dados = new JObject
             {
+                ["contexto"] = contexto,
                 ["criadas"] = resultado.Criadas.Count,
                 ["pendencias"] = resultado.Pendencias.Count,
                 ["ignorados"] = ignorados.Count,
                 ["avisos"] = new JArray(resultado.Avisos),
-                ["linhas"] = new JArray(linhas.Select(linha => new JObject
-                {
-                    ["id"] = linha.Id?.ToString(CultureInfo.InvariantCulture),
-                    ["motivo"] = linha.Motivo
-                }))
+                ["linhas"] = Linhas(resultado.Pendencias),
+                ["linhasIgnoradas"] = Linhas(ignorados)
             };
             bool aplicar = false;
             bool fechar = false;
@@ -71,12 +82,12 @@ namespace TrichesDoc.Janelas
             }
 
             return falhouAoAbrir
-                ? new JanelaResultadoDetalhamento(dono, uidoc, resultado, ignorados).ShowDialog() == true
+                ? new JanelaResultadoDetalhamento(dono, uidoc, resultado, ignorados, contexto).ShowDialog() == true
                 : aplicar;
         }
 
         private JanelaResultadoDetalhamento(IntPtr dono, UIDocument uidoc, ResultadoDetalhamentoPadrao resultado,
-            IReadOnlyList<PendenciaDetalhamento> ignorados)
+            IReadOnlyList<PendenciaDetalhamento> ignorados, string contexto)
         {
             Title = Titulo;
             FontFamily = FonteDasJanelas.Familia;
@@ -89,10 +100,9 @@ namespace TrichesDoc.Janelas
             if (dono != IntPtr.Zero) new WindowInteropHelper(this).Owner = dono;
             var painel = new DockPanel { Margin = new Thickness(18) };
             var topo = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+            topo.Children.Add(new TextBlock { Text = contexto, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = contexto });
             topo.Children.Add(new TextBlock { Text = resultado.Criadas.Count + " tags novas · " + resultado.Pendencias.Count +
                 " pendências · " + ignorados.Count + " ignorados na coleta", FontSize = 17, TextWrapping = TextWrapping.Wrap });
-            foreach (string aviso in resultado.Avisos)
-                topo.Children.Add(new TextBlock { Text = aviso, TextWrapping = TextWrapping.Wrap });
             DockPanel.SetDock(topo, Dock.Top);
             painel.Children.Add(topo);
 
@@ -103,7 +113,8 @@ namespace TrichesDoc.Janelas
             botoes.Children.Add(fechar);
             if (resultado.Criadas.Count > 0)
             {
-                var aplicar = new Button { Content = "Aplicar tags", Padding = new Thickness(12, 6, 12, 6),
+                var aplicar = new Button { Content = resultado.Criadas.Count == 1 ? "Aplicar 1 tag" : $"Aplicar {resultado.Criadas.Count} tags",
+                    Padding = new Thickness(12, 6, 12, 6),
                     Margin = new Thickness(8, 0, 0, 0) };
                 aplicar.Click += (_, __) => DialogResult = true;
                 botoes.Children.Add(aplicar);
@@ -112,7 +123,26 @@ namespace TrichesDoc.Janelas
             painel.Children.Add(botoes);
 
             var linhas = new StackPanel();
-            foreach (var linha in resultado.Pendencias.Concat(ignorados))
+            foreach (string aviso in resultado.Avisos)
+                linhas.Children.Add(new TextBlock { Text = aviso, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            if (resultado.Pendencias.Count > 0)
+            {
+                linhas.Children.Add(new TextBlock { Text = "Pendências", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+                AdicionarOcorrencias(linhas, resultado.Pendencias, uidoc);
+            }
+            if (ignorados.Count > 0)
+            {
+                var itens = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+                AdicionarOcorrencias(itens, ignorados, uidoc);
+                linhas.Children.Add(new Expander { Header = $"Ignorados na coleta ({ignorados.Count})", Content = itens });
+            }
+            painel.Children.Add(new ScrollViewer { Content = linhas, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            Content = painel;
+        }
+
+        private static void AdicionarOcorrencias(StackPanel linhas, IEnumerable<PendenciaDetalhamento> ocorrencias, UIDocument uidoc)
+        {
+            foreach (var linha in ocorrencias)
             {
                 var linhaPainel = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
                 if (linha.Id.HasValue)
@@ -130,8 +160,6 @@ namespace TrichesDoc.Janelas
                 linhaPainel.Children.Add(new TextBlock { Text = linha.Motivo, TextWrapping = TextWrapping.Wrap });
                 linhas.Children.Add(linhaPainel);
             }
-            painel.Children.Add(new ScrollViewer { Content = linhas, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-            Content = painel;
         }
 
         private static ResultadoOperacao Localizar(UIDocument uidoc, long id)

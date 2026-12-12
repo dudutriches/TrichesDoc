@@ -16,7 +16,9 @@ A validação do texto exige diâmetro no trecho e código de coluna reconhecido
 
 ## Prévia e aplicação
 
-A prévia é reversível. **Aplicar tags** confirma a operação e **Descartar prévia** reverte as tags da execução. Nas pendências com ID, o botão **Localizar** seleciona e enquadra o elemento no Revit. O comando preserva anotações existentes e usa as famílias carregadas no projeto.
+A prévia mostra a disciplina, a planta, a escala e o escopo. Confira primeiro as **Pendências**. Expanda **Ignorados na coleta** para consultar os demais motivos. Nas duas listas, **Localizar** seleciona e enquadra o elemento no Revit quando há um ID.
+
+O botão de aplicação indica a quantidade de tags novas. **Descartar prévia** reverte as tags da execução. Quando nenhuma tag é criada, a janela permite revisar as ocorrências e fechar. O comando preserva anotações existentes e usa as famílias carregadas no projeto.
 
 O motor confere caixa, associação ao hospedeiro, limites da vista e percurso das chamadas. Quando a imagem da vista passa pela calibração, a área vazia da caixa aproximada de uma marca de vista local pode receber uma tag sem chamada se houver pelo menos 1 mm livre ao redor do texto. Para chamadas e sem imagem calibrada, continua valendo a reserva integral da marca. Posições vetadas ficam no relatório.
 

@@ -74,6 +74,7 @@ namespace TrichesDoc.Plotagem
             foreach (var valor in valores)
             {
                 var item = new ComboBoxItem { Content = rotulo == null ? Convert.ToString(valor) : rotulo(valor), Tag = valor };
+                item.SetResourceReference(ContentControl.ContentTemplateProperty, "TextoOpcaoRegra");
                 combo.Items.Add(item);
                 if (EqualityComparer<T>.Default.Equals(valor, inicial)) combo.SelectedItem = item;
             }
@@ -88,7 +89,7 @@ namespace TrichesDoc.Plotagem
 
         internal CheckBox Opcao(string titulo, bool inicial, Action<bool> definir)
         {
-            var check = new CheckBox { Content = titulo, IsChecked = inicial,
+            var check = new CheckBox { Content = new TextBlock { Text = titulo, TextWrapping = TextWrapping.Wrap }, IsChecked = inicial,
                 Margin = new Thickness(0, 3, 0, 4), MinHeight = 26 };
             AutomationProperties.SetName(check, titulo);
             check.Checked += (s, e) => definir(true);

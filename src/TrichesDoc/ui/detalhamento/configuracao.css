@@ -34,12 +34,23 @@
 .filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ajustes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
-.filtros .campo,
-.ajustes .campo {
+.filtros .campo {
   align-items: flex-start;
   border-top: 0;
   flex-direction: column;
 }
+
+.ajustes .campo {
+  border-top: 0;
+  justify-content: flex-start;
+  gap: 6px 8px;
+}
+.ajustes .rotulo { flex-basis: 100%; }
+.ajustes .numero-entrada { width: 60px; }
+.intervalo { color: var(--texto-secundario); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ajustes .numero-caixa:has([aria-invalid="true"]) { border-color: var(--erro); }
+.ajustes .numero-caixa:has([aria-invalid="true"]):focus-within { box-shadow: 0 0 0 1px var(--erro); }
+#vista { overflow-wrap: anywhere; }
 
 .filtros .selecao { width: 100%; }
 .resumo-coleta { margin: 8px 0 0; color: var(--texto-secundario); }
@@ -49,8 +60,7 @@
 .grupos .selecao { width: 55%; }
 
 .rodape-configuracao { flex-wrap: wrap; }
-.rodape-configuracao .botao { flex-shrink: 0; }
-.rodape-configuracao .aviso { flex-basis: 100%; margin: 0; }
+.rodape-configuracao .aviso { flex-basis: 100%; margin: 0; max-height: 22vh; overflow: auto; overflow-wrap: anywhere; }
 .status-configuracao { color: var(--texto-secundario); font-size: 12px; }
 
 @media (max-width: 480px) {
