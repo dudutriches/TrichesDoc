@@ -78,7 +78,7 @@ namespace TrichesDoc.Janelas
                 if (configuracao == null) return ResultadoOperacao.Falha("Escolha o tipo de detalhamento primeiro.");
                 string modo = Texto(mensagem["modo"]);
                 if (mensagem["apenasSelecao"]?.Type != JTokenType.Boolean ||
-                    (modo != "both" && modo != "riser" && modo != "pipe"))
+                    !PapeisAlvo.ModoValido(modo))
                     return ResultadoOperacao.Falha("Escolha um escopo e um modo de detalhamento válidos.");
                 bool apenasSelecao = (bool)mensagem["apenasSelecao"];
                 if (apenasSelecao && configuracao.QuantidadeSelecao == 0)
@@ -137,9 +137,9 @@ namespace TrichesDoc.Janelas
                 escopo.Items.Add(new ComboBoxItem { Content = "Seleção atual (" + quantidadeSelecao + ")", Tag = true });
             escopo.Items.Add(new ComboBoxItem { Content = "Toda a vista ativa", Tag = false });
             escopo.SelectedValuePath = nameof(ComboBoxItem.Tag);
-            modo.Items.Add(new ComboBoxItem { Content = "Prumadas e tubulações", Tag = "both" });
-            modo.Items.Add(new ComboBoxItem { Content = "Somente prumadas", Tag = "riser" });
-            modo.Items.Add(new ComboBoxItem { Content = "Somente trechos", Tag = "pipe" });
+            modo.Items.Add(new ComboBoxItem { Content = "Prumadas e tubulações", Tag = PapeisAlvo.Ambos });
+            modo.Items.Add(new ComboBoxItem { Content = "Somente prumadas", Tag = PapeisAlvo.Prumada });
+            modo.Items.Add(new ComboBoxItem { Content = "Somente trechos", Tag = PapeisAlvo.Trecho });
             modo.SelectedValuePath = nameof(ComboBoxItem.Tag);
             filtros.Children.Add(Campo("Escopo", escopo, 216));
             filtros.Children.Add(Campo("Identificar", modo, 216));
@@ -235,7 +235,7 @@ namespace TrichesDoc.Janelas
             if (repondoFiltros || configuracao == null) return;
             try
             {
-                configuracao.Filtrar(escopo.SelectedValue is true, modo.SelectedValue as string ?? "both", EscolhasAtuais());
+                configuracao.Filtrar(escopo.SelectedValue is true, modo.SelectedValue as string ?? PapeisAlvo.Ambos, EscolhasAtuais());
             }
             catch (Exception ex)
             {

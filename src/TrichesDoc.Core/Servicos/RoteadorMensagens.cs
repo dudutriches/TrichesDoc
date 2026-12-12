@@ -38,48 +38,65 @@ namespace TrichesDoc.Core.Servicos
             _manipuladores.Remove(cmd);
         }
 
-        public async Task<JObject> DespacharAsync(string json)
+        public Task<JObject> DespacharAsync(string json) => DespacharLidaAsync(LerMensagem(json));
+
+        public JObject Despachar(string json) => Despachar(LerMensagem(json));
+
+        // A janela também usa o comando para reconhecer "pronto", sem reler o JSON.
+        internal readonly struct Mensagem
         {
-            JObject mensagem;
-            try { mensagem = LerObjeto(json); }
-            catch (JsonException) { return Despachar(json); }
-            JToken token = mensagem["cmd"];
-            string cmd = token?.Type == JTokenType.String ? (string)token : null;
-            if (string.IsNullOrWhiteSpace(cmd) || !_assincronos.TryGetValue(cmd, out var manipulador))
-                return Despachar(json);
+            internal readonly string Comando;
+            internal readonly JObject Dados;
+            internal readonly JObject Erro;
+
+            internal Mensagem(string comando, JObject dados, JObject erro) =>
+                (Comando, Dados, Erro) = (comando, dados, erro);
+        }
+
+        internal static Mensagem LerMensagem(string json)
+        {
             try
             {
-                ResultadoOperacao resultado = await manipulador(mensagem);
+                if (!(JsonArquivo.Analisar(json) is JObject dados))
+                    throw new JsonReaderException("A mensagem não é um objeto JSON.");
+
+                JToken token = dados["cmd"];
+                string cmd = token?.Type == JTokenType.String ? (string)token : null;
+                if (string.IsNullOrWhiteSpace(cmd))
+                    return new Mensagem(null, null, Resposta("", ResultadoOperacao.Falha("Mensagem sem o campo \"cmd\".")));
+                return new Mensagem(cmd, dados, null);
+            }
+            catch (JsonException ex)
+            {
+                Log.Erro("Mensagem inválida recebida da página.", ex);
+                return new Mensagem(null, null, Resposta("", ResultadoOperacao.Falha("Mensagem inválida: " + ex.Message)));
+            }
+        }
+
+        internal async Task<JObject> DespacharLidaAsync(Mensagem mensagem)
+        {
+            string cmd = mensagem.Comando;
+            if (mensagem.Erro != null || !_assincronos.TryGetValue(cmd, out var manipulador))
+                return Despachar(mensagem);
+            try
+            {
+                ResultadoOperacao resultado = await manipulador(mensagem.Dados);
                 return Resposta(cmd, resultado ?? ResultadoOperacao.Falha($"O comando {cmd} não devolveu resultado."));
             }
             catch (Exception ex) { return Resposta(cmd, FalhaDoManipulador(cmd, ex)); }
         }
 
-        public JObject Despachar(string json)
+        private JObject Despachar(Mensagem mensagem)
         {
-            JObject mensagem;
-            try
-            {
-                mensagem = LerObjeto(json);
-            }
-            catch (JsonException ex)
-            {
-                Log.Erro("Mensagem inválida recebida da página.", ex);
-                return Resposta("", ResultadoOperacao.Falha("Mensagem inválida: " + ex.Message));
-            }
-
-            JToken token = mensagem["cmd"];
-            string cmd = token != null && token.Type == JTokenType.String ? (string)token : null;
-            if (string.IsNullOrWhiteSpace(cmd))
-                return Resposta("", ResultadoOperacao.Falha("Mensagem sem o campo \"cmd\"."));
-
+            if (mensagem.Erro != null) return mensagem.Erro;
+            string cmd = mensagem.Comando;
             if (!_manipuladores.TryGetValue(cmd, out Func<JObject, ResultadoOperacao> manipulador))
                 return Resposta(cmd, ResultadoOperacao.Falha("Comando desconhecido: " + cmd));
 
             ResultadoOperacao resultado;
             try
             {
-                resultado = manipulador(mensagem)
+                resultado = manipulador(mensagem.Dados)
                     ?? ResultadoOperacao.Falha($"O comando {cmd} não devolveu resultado.");
             }
             catch (Exception ex)
@@ -95,14 +112,6 @@ namespace TrichesDoc.Core.Servicos
             string log = Log.ArquivoDeHoje;
             return ResultadoOperacao.Falha($"Erro ao executar \"{cmd}\": {ex.Message}"
                 + (log == null ? "" : " Detalhes no log: " + log));
-        }
-
-        /// <summary>Exatamente um objeto JSON; textos com formato de data continuam texto.</summary>
-        private static JObject LerObjeto(string json)
-        {
-            if (JsonArquivo.Analisar(json) is JObject objeto)
-                return objeto;
-            throw new JsonReaderException("A mensagem não é um objeto JSON.");
         }
 
         private static JObject Resposta(string cmd, ResultadoOperacao resultado)

@@ -7,10 +7,15 @@ namespace TrichesDoc.Core.Documentacao
 {
     public static class VariantePrumada
     {
+        private const string Subida = "subida";
+        private const string Descida = "descida";
+        private const string Ambas = "ambas";
+        internal const string Neutra = "neutra";
+
         private static readonly (string Sufixo, string Sentido)[] Sufixos =
         {
-            ("SUBIDAEDESCIDA", "ambas"), ("DESCIDA", "descida"), ("DESCE", "descida"),
-            ("SUBIDA", "subida"), ("SOBE", "subida"),
+            ("SUBIDAEDESCIDA", Ambas), ("DESCIDA", Descida), ("DESCE", Descida),
+            ("SUBIDA", Subida), ("SOBE", Subida),
         };
         private static readonly Regex UnidadesGas = new Regex(@"\((MM|POL|POLEGADAS)\)");
 
@@ -19,20 +24,21 @@ namespace TrichesDoc.Core.Documentacao
             var peloNome = Partes(nome).Sentido;
             switch (peloNome)
             {
-                case "ambas": return subida != false && descida != false ? peloNome : null;
-                case "subida": return subida != false && descida != true ? peloNome : null;
-                case "descida": return subida != true && descida != false ? peloNome : null;
+                case Ambas: return subida != false && descida != false ? peloNome : null;
+                case Subida: return subida != false && descida != true ? peloNome : null;
+                case Descida: return subida != true && descida != false ? peloNome : null;
                 default:
                     if (subida == true && descida == true) return null;
-                    return subida == true ? "subida" : descida == true ? "descida" : peloNome;
+                    return subida == true ? Subida : descida == true ? Descida : peloNome;
             }
         }
 
         public static int Escolher(IReadOnlyList<(string Nome, bool? Subida, bool? Descida)> familia, int escolhido,
             string continuidade, bool? gasEmMilimetros = null)
         {
-            var desejado = continuidade == "above" ? "subida" : continuidade == "below" ? "descida"
-                : continuidade == "both" ? "ambas" : null;
+            var desejado = continuidade == ContinuidadesPrumada.Acima ? Subida
+                : continuidade == ContinuidadesPrumada.Abaixo ? Descida
+                : continuidade == ContinuidadesPrumada.Ambas ? Ambas : null;
             if (desejado == null || escolhido < 0 || escolhido >= familia.Count) return escolhido;
 
             var radical = Partes(familia[escolhido].Nome).Radical;
@@ -60,9 +66,9 @@ namespace TrichesDoc.Core.Documentacao
             });
             var preferidas = porSentido[desejado].Take(2).ToArray();
             if (preferidas.Length == 1) return preferidas[0].Indice;
-            if (desejado != "ambas") return escolhido;
+            if (desejado != Ambas) return escolhido;
 
-            var neutras = porSentido["neutra"].Take(2).ToArray();
+            var neutras = porSentido[Neutra].Take(2).ToArray();
             return neutras.Length == 1 ? neutras[0].Indice : escolhido;
         }
 
@@ -83,7 +89,7 @@ namespace TrichesDoc.Core.Documentacao
                 var radical = normalizado.Substring(0, normalizado.Length - sufixo.Length);
                 return (radical.EndsWith("-", System.StringComparison.Ordinal) ? radical.Substring(0, radical.Length - 1) : radical, sentido);
             }
-            return (normalizado, "neutra");
+            return (normalizado, Neutra);
         }
     }
 }

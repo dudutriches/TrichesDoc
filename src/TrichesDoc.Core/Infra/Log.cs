@@ -13,6 +13,8 @@ namespace TrichesDoc.Core.Infra
     {
         private static readonly object Trava = new object();
         private static readonly UTF8Encoding Utf8SemBom = new UTF8Encoding(false);
+        private const string FormatoData = "yyyy-MM-dd";
+        private static DateTime _ultimaLimpeza;
         private static volatile string _pasta;
 
         public static void Configurar(string pastaLogs)
@@ -25,11 +27,43 @@ namespace TrichesDoc.Core.Infra
                 try
                 {
                     Directory.CreateDirectory(_pasta);
+                    DateTime hoje = DateTime.Today;
+                    // Somente o diretório diário do TrichesDoc tem política de retenção.
+                    if (_ultimaLimpeza != hoje && string.Equals(_pasta, Caminhos.PastaLogs, StringComparison.OrdinalIgnoreCase))
+                    {
+                        LimparAntigos(_pasta, hoje, DiasRetencao(Environment.GetEnvironmentVariable("TRICHESDOC_LOG_DIAS")));
+                        _ultimaLimpeza = hoje;
+                    }
                 }
                 catch (Exception)
                 {
-                    // Sem pasta de log o add-in continua funcionando; cada escrita tenta de novo.
+                    // Erros de acesso ou de manutenção nunca bloqueiam o add-in.
                 }
+            }
+        }
+
+        // Zero desativa a retenção automática.
+        internal static int DiasRetencao(string valor) =>
+            int.TryParse(valor, NumberStyles.None, CultureInfo.InvariantCulture, out int dias) ? dias : 30;
+
+        internal static void LimparAntigos(string pasta, DateTime hoje, int dias)
+        {
+            if (dias <= 0) return;
+            var diretorio = new DirectoryInfo(pasta);
+            if ((diretorio.Attributes & FileAttributes.ReparsePoint) != 0) return;
+
+            foreach (var arquivo in diretorio.EnumerateFiles("*.log", SearchOption.TopDirectoryOnly))
+            {
+                if (!DateTime.TryParseExact(arquivo.Name, FormatoData + "'.log'", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out DateTime data) || (hoje.Date - data).Days <= dias) continue;
+                try
+                {
+                    if ((arquivo.Attributes & (FileAttributes.ReparsePoint | FileAttributes.ReadOnly |
+                        FileAttributes.System | FileAttributes.Hidden)) == 0)
+                        arquivo.Delete();
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
             }
         }
 
@@ -46,7 +80,7 @@ namespace TrichesDoc.Core.Infra
                 return null;
             try
             {
-                return Path.Combine(pasta, momento.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".log");
+                return Path.Combine(pasta, momento.ToString(FormatoData, CultureInfo.InvariantCulture) + ".log");
             }
             catch (Exception)
             {
@@ -75,8 +109,13 @@ namespace TrichesDoc.Core.Infra
                     if (ex != null)
                         texto.Append(ex).AppendLine();
 
-                    Directory.CreateDirectory(pasta);
-                    File.AppendAllText(arquivo, texto.ToString(), Utf8SemBom);
+                    string linha = texto.ToString();
+                    try { File.AppendAllText(arquivo, linha, Utf8SemBom); }
+                    catch (DirectoryNotFoundException)
+                    {
+                        Directory.CreateDirectory(pasta);
+                        File.AppendAllText(arquivo, linha, Utf8SemBom);
+                    }
                 }
                 catch (Exception)
                 {

@@ -12,7 +12,7 @@ namespace TrichesDoc.Revit.Documentacao
     {
         private static readonly string[] Subida = { "Mostrar subida", "Sobe", "Subida", "Mostrar Sobe" };
         private static readonly string[] Descida = { "Mostrar descida", "Desce", "Descida", "Mostrar Desce" };
-        private static readonly string[] PadroesGas = { "gas_mm", "gas_pol" };
+        private static readonly string[] PadroesGas = { PadroesDetalhamento.GasMm, PadroesDetalhamento.GasPol };
         private static readonly Regex Unidades = new Regex(@"\((MM|POL|POLEGADAS)\)");
         private static readonly Regex Diametro = new Regex(@"(?:[Øø⌀Φφ]|\bDN)\s*\d|\d\s*(?:mm\b|[""″”])",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -21,7 +21,8 @@ namespace TrichesDoc.Revit.Documentacao
 
         internal static IReadOnlyList<TipoTagDetalhamento> Tipos(Document doc, string categoria, string papel)
         {
-            if ((categoria != "pipe" && categoria != "conduit") || (papel != "pipe" && papel != "riser"))
+            if ((categoria != CategoriasAlvo.Tubulacao && categoria != CategoriasAlvo.Eletroduto) ||
+                (papel != PapeisAlvo.Trecho && papel != PapeisAlvo.Prumada))
                 return Array.Empty<TipoTagDetalhamento>();
 
             using (var coletor = new FilteredElementCollector(doc))
@@ -38,7 +39,7 @@ namespace TrichesDoc.Revit.Documentacao
                     .ThenBy(tipo => DetalhamentoId.Valor(tipo.Id)).ToList();
         }
 
-        internal static BuiltInCategory CategoriaTag(string categoria) => categoria == "conduit"
+        internal static BuiltInCategory CategoriaTag(string categoria) => categoria == CategoriasAlvo.Eletroduto
             ? BuiltInCategory.OST_ConduitTags : BuiltInCategory.OST_PipeTags;
 
         internal static Dictionary<(string Padrao, string Sistema, string Papel, string Perfil, long Id), (int Local, int Total)>
@@ -77,7 +78,8 @@ namespace TrichesDoc.Revit.Documentacao
                         if (categoria == null || !(hospedeiro.Location is LocationCurve local) || !(local.Curve is Line eixo))
                             continue;
                         var papel = ColetorDetalhamentoPadrao.Papel(eixo.GetEndPoint(0), eixo.GetEndPoint(1));
-                        var tipoSistema = categoria == "pipe" ? ColetorDetalhamentoPadrao.TipoDoSistema(doc, hospedeiro) : null;
+                        var tipoSistema = categoria == CategoriasAlvo.Tubulacao
+                            ? ColetorDetalhamentoPadrao.TipoDoSistema(doc, hospedeiro) : null;
                         var padrao = ColetorDetalhamentoPadrao.PadraoDaDisciplina(doc, hospedeiro, categoria, tipoSistema, disciplina);
                         if (padrao == null) continue;
                         string sistema = "";
@@ -86,15 +88,16 @@ namespace TrichesDoc.Revit.Documentacao
                         {
                             var texto = tag.TagText;
                             sistema = ColetorDetalhamentoPadrao.NomeDoSistema(doc, hospedeiro, categoria, tipoSistema);
-                            if (papel == "riser")
+                            if (papel == PapeisAlvo.Prumada)
                             {
                                 if (!PadraoHidrossanitario.ExibeCodigoDeColuna(texto)) continue;
-                                perfil = "riser";
+                                perfil = PerfisEtiqueta.Prumada;
                             }
                             else
                             {
                                 if (!ExibeDiametro(texto)) continue;
-                                perfil = PadraoHidrossanitario.ExibeInclinacao(texto) ? "slope_diameter" : "diameter";
+                                perfil = PadraoHidrossanitario.ExibeInclinacao(texto)
+                                    ? PerfisEtiqueta.InclinacaoDiametro : PerfisEtiqueta.Diametro;
                             }
                         }
                         var chave = (padrao, sistema, papel, perfil, DetalhamentoId.Valor(tag.GetTypeId()));
@@ -120,8 +123,8 @@ namespace TrichesDoc.Revit.Documentacao
                 {
                     long id = DetalhamentoId.Valor(tipo.Id);
                     var exato = uso.TryGetValue((grupo.Padrao, grupo.Sistema, grupo.Papel, grupo.Perfil, id), out var contagem);
-                    if (!exato && grupo.Perfil == "slope_diameter")
-                        uso.TryGetValue((grupo.Padrao, grupo.Sistema, grupo.Papel, "diameter", id), out contagem);
+                    if (!exato && grupo.Perfil == PerfisEtiqueta.InclinacaoDiametro)
+                        uso.TryGetValue((grupo.Padrao, grupo.Sistema, grupo.Papel, PerfisEtiqueta.Diametro, id), out contagem);
                     return (tipo.Id, Exato: exato, Contagem: contagem);
                 }).Where(item => item.Contagem.Total > 0)
                     .OrderByDescending(item => item.Exato)
@@ -133,9 +136,9 @@ namespace TrichesDoc.Revit.Documentacao
             }
             var pares = Pares(grupo.Padrao, grupo.Perfil, grupo.Padroes)
                 .Select(par => (SemEspacos(par.Familia), SemEspacos(par.Nome))).Distinct().ToList();
-            var padroes = grupo.Padrao == "gas" ? PadroesGas : new[] { grupo.Padrao };
-            return tipos.Where(tipo => grupo.Papel != "riser" ||
-                    VariantePrumada.Sentido(tipo.Nome, tipo.Subida, tipo.Descida) == "neutra")
+            var padroes = grupo.Padrao == PadroesDetalhamento.Gas ? PadroesGas : new[] { grupo.Padrao };
+            return tipos.Where(tipo => grupo.Papel != PapeisAlvo.Prumada ||
+                    VariantePrumada.Sentido(tipo.Nome, tipo.Subida, tipo.Descida) == VariantePrumada.Neutra)
                 .Select(tipo => (Tipo: tipo, Ordem: pares.IndexOf((SemEspacos(tipo.Familia), SemEspacos(tipo.Nome)))))
                 .Where(item => item.Ordem >= 0)
                 .Select(item => (item.Tipo, item.Ordem, Contagem: padroes.Select(padrao =>
@@ -152,43 +155,45 @@ namespace TrichesDoc.Revit.Documentacao
         private static IEnumerable<(string Familia, string Nome)> Pares(string padrao, string perfil,
             IReadOnlyCollection<string> padroes)
         {
-            if (padrao == "gas")
+            if (padrao == PadroesDetalhamento.Gas)
                 return (padroes.Count > 0 ? (IEnumerable<string>)padroes : PadroesGas)
                     .SelectMany(item => Pares(item, perfil, Array.Empty<string>()));
 
-            var eletroduto = padrao.StartsWith("conduit_", StringComparison.Ordinal);
-            var gas = padrao.StartsWith("gas_", StringComparison.Ordinal);
-            if (perfil == "riser")
+            var eletroduto = padrao.StartsWith(PadroesDetalhamento.PrefixoEletroduto, StringComparison.Ordinal);
+            var gas = padrao.StartsWith(PadroesDetalhamento.PrefixoGas, StringComparison.Ordinal);
+            if (perfil == PerfisEtiqueta.Prumada)
             {
                 if (eletroduto) return new[] { ("Colunas - Conduítes", "Circular (Polegadas)"), ("Colunas - Conduítes", "Circular") };
-                var familias = padrao == "shp" ? new[] { "ID_TUBO-SHP" } : gas ? new[] { "ID_TUBO-GÁS", "ID_TUBO" } : new[] { "ID_TUBO" };
-                var nomes = padrao == "gas_mm" ? new[] { "ID_PRUMADA (mm)" } : new[] { "ID_PRUMADA (Pol)", "ID_PRUMADA" };
+                var familias = padrao == PadroesDetalhamento.Shp
+                    ? new[] { "ID_TUBO-SHP" } : gas ? new[] { "ID_TUBO-GÁS", "ID_TUBO" } : new[] { "ID_TUBO" };
+                var nomes = padrao == PadroesDetalhamento.GasMm
+                    ? new[] { "ID_PRUMADA (mm)" } : new[] { "ID_PRUMADA (Pol)", "ID_PRUMADA" };
                 return familias.SelectMany(familia => nomes.Select(nome => (familia, nome)));
             }
 
-            var descricao = perfil == "description_diameter";
-            if (padrao == "shp") return new[]
+            var descricao = perfil == PerfisEtiqueta.DescricaoDiametro;
+            if (padrao == PadroesDetalhamento.Shp) return new[]
             {
                 ("Anotações - Tubos Rígidos", descricao ? "Descrição + Diâmetro (Polegadas)" : "Diâmetro (Polegadas)"),
                 ("ID_TUBO-SHP", descricao ? "ID_NOME/DN (Pol)" : "ID_DN (pol)")
             };
             if (eletroduto)
             {
-                var nomes = padrao == "conduit_mm" ? new[] { "Diâmetro do Tubo (mm)", "Sistema + Diâmetro (mm)" }
+                var nomes = padrao == PadroesDetalhamento.EletrodutoMm ? new[] { "Diâmetro do Tubo (mm)", "Sistema + Diâmetro (mm)" }
                     : new[] { "Diâmetro (Polegadas)", "Diâmetro do Tubo", "Sistema + Diâmetro (Polegadas)" };
                 return nomes.Select(nome => ("Anotações - Conduite", nome));
             }
-            var nomeDN = $"{(descricao ? "ID_NOME/DN" : "ID_DN")} ({(padrao == "gas_pol" ? "Pol" : "mm")})";
+            var nomeDN = $"{(descricao ? "ID_NOME/DN" : "ID_DN")} ({(padrao == PadroesDetalhamento.GasPol ? "Pol" : "mm")})";
             return gas ? new[] { ("ID_TUBO", nomeDN), ("ID_TUBO-GÁS", nomeDN) } : new[] { ("ID_TUBO", nomeDN) };
         }
 
         internal static ElementId Resolver(Document doc, AlvoDetalhamento alvo, ElementId tipo,
             IDictionary<(string Categoria, string Padrao, string Papel, string Continuidade, long Id), (ElementId Id, string Erro)> cache = null)
         {
-            if (alvo.Padrao.StartsWith("hidro_", StringComparison.Ordinal)) return tipo;
-            var direcional = alvo.Papel == "riser" &&
-                (alvo.Continuidade == "above" || alvo.Continuidade == "below" || alvo.Continuidade == "both");
-            var gas = alvo.Categoria == "pipe" && PadroesGas.Contains(alvo.Padrao);
+            if (alvo.Padrao.StartsWith(RedesHidrossanitarias.Prefixo, StringComparison.Ordinal)) return tipo;
+            var direcional = alvo.Papel == PapeisAlvo.Prumada &&
+                ContinuidadesPrumada.Direcional(alvo.Continuidade);
+            var gas = alvo.Categoria == CategoriasAlvo.Tubulacao && PadroesDetalhamento.VarianteGas(alvo.Padrao);
             if (!direcional && !gas) return tipo;
             var chave = (alvo.Categoria, alvo.Padrao, alvo.Papel, direcional ? alvo.Continuidade : null, DetalhamentoId.Valor(tipo));
             if (cache != null && cache.TryGetValue(chave, out var anterior))
@@ -210,7 +215,7 @@ namespace TrichesDoc.Revit.Documentacao
                     var indice = VariantePrumada.Escolher(familia.Select(item =>
                         (item.Name, Direcao(item, Subida), Direcao(item, Descida))).ToList(),
                         familia.FindIndex(item => item.Id.Equals(symbol.Id)), alvo.Continuidade,
-                        gasEmMilimetros: gas ? (bool?)(alvo.Padrao == "gas_mm") : null);
+                        gasEmMilimetros: gas ? (bool?)(alvo.Padrao == PadroesDetalhamento.GasMm) : null);
                     if (indice >= 0) resolvido = familia[indice];
                 }
                 if (gas)
@@ -229,14 +234,15 @@ namespace TrichesDoc.Revit.Documentacao
         {
             var nome = SemEspacos(symbol.Name);
             var unidades = Unidades.Matches(nome).Cast<Match>().Select(match => match.Groups[1].Value).ToArray();
-            var esperadas = padrao == "gas_mm" ? new[] { "MM" } : new[] { "POL", "POLEGADAS" };
+            var esperadas = padrao == PadroesDetalhamento.GasMm ? new[] { "MM" } : new[] { "POL", "POLEGADAS" };
             if (unidades.Length == 1 && esperadas.Contains(unidades[0])) return symbol;
 
-            var requisito = padrao == "gas_mm" ? "Multicamada exige variante explícita em mm" : "Gás metálico exige variante explícita em polegadas";
+            var requisito = padrao == PadroesDetalhamento.GasMm
+                ? "Multicamada exige variante explícita em mm" : "Gás metálico exige variante explícita em polegadas";
             var motivo = $"{requisito} de \"{symbol.FamilyName} : {symbol.Name}\", na mesma família e com a mesma indicação de prumada.";
             if (unidades.Length != 1) throw new DetalhamentoIndisponivelException(motivo);
             var candidatos = esperadas.Select(unidade => nome.Replace($"({unidades[0]})", $"({unidade})")).ToArray();
-            var proximo = papel == "riser";
+            var proximo = papel == PapeisAlvo.Prumada;
             var sobe = proximo ? Direcao(symbol, Subida) : null;
             var desce = proximo ? Direcao(symbol, Descida) : null;
             if (proximo && (!sobe.HasValue || !desce.HasValue)) throw new DetalhamentoIndisponivelException(motivo);
@@ -262,12 +268,15 @@ namespace TrichesDoc.Revit.Documentacao
         {
             var bruto = SemAcentos(sistema + " " + tipo);
             var nome = SemEspacos(bruto);
-            if (categoria == "conduit") return nome.Contains("FLEX") || nome.Contains("CORRUGADO") ? "conduit_mm" : "conduit_pol";
+            if (categoria == CategoriasAlvo.Eletroduto) return nome.Contains("FLEX") || nome.Contains("CORRUGADO")
+                ? PadroesDetalhamento.EletrodutoMm : PadroesDetalhamento.EletrodutoPol;
             var termos = new HashSet<string>(Termos.Matches(bruto).Cast<Match>().Select(match => match.Value));
-            if (new[] { "SHP", "HIDRAULICOPREVENTIVO", "HIDRANTE", "PROTECAOCONTRAINCENDIO" }.Any(nome.Contains)) return "shp";
-            if (termos.Contains("GASPEX")) return "gas_mm";
-            if (termos.Overlaps(new[] { "GAS", "GLP", "GN" })) return nome.Contains("PEX") || nome.Contains("MULTICAMADA") ? "gas_mm" : "gas_pol";
-            return "generic_mm";
+            if (new[] { "SHP", "HIDRAULICOPREVENTIVO", "HIDRANTE", "PROTECAOCONTRAINCENDIO" }.Any(nome.Contains))
+                return PadroesDetalhamento.Shp;
+            if (termos.Contains("GASPEX")) return PadroesDetalhamento.GasMm;
+            if (termos.Overlaps(new[] { "GAS", "GLP", "GN" })) return nome.Contains("PEX") || nome.Contains("MULTICAMADA")
+                ? PadroesDetalhamento.GasMm : PadroesDetalhamento.GasPol;
+            return PadroesDetalhamento.GenericoMm;
         }
 
         internal static bool ExibeDiametro(string texto) => Diametro.IsMatch(texto ?? string.Empty);

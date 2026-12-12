@@ -24,6 +24,7 @@ namespace TrichesDoc.Janelas
         private const string Origem = "https://" + Host + "/";
 
         private static bool _loaderPreparado;
+        private static readonly LimpezaCacheWeb LimpezaCache = new LimpezaCacheWeb();
 
         private readonly Microsoft.Web.WebView2.Wpf.WebView2 _web;
         private readonly RoteadorMensagens _roteador;
@@ -168,8 +169,9 @@ namespace TrichesDoc.Janelas
                 };
             try
             {
-                // Todas as versões usam a mesma origem: sem cache, uma versão nova nunca recebe arquivos da anterior.
-                await core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache);
+                // As versões usam a mesma origem. Limpar uma vez por perfil ao iniciar a sessão.
+                await LimpezaCache.ExecutarAsync(Path.GetFullPath(_pastaPerfil),
+                    () => core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache));
             }
             catch (Exception ex)
             {
@@ -193,12 +195,13 @@ namespace TrichesDoc.Janelas
             if (_fechada) return;
             try
             {
-                if (EhPronto(json))
+                var mensagem = RoteadorMensagens.LerMensagem(json);
+                if (mensagem.Comando == "pronto")
                 {
                     Enviar(_cargaInicial);
                     return;
                 }
-                JObject resposta = await _roteador.DespacharAsync(json);
+                JObject resposta = await _roteador.DespacharLidaAsync(mensagem);
                 if (_fechada) return;
                 Enviar(resposta);
                 if (DeveFechar != null && DeveFechar()) Close();
@@ -212,20 +215,6 @@ namespace TrichesDoc.Janelas
         public void Enviar(JObject mensagem)
         {
             _web.CoreWebView2?.PostWebMessageAsJson(mensagem.ToString(Formatting.None));
-        }
-
-        private static bool EhPronto(string json)
-        {
-            if (string.IsNullOrEmpty(json)) return false;
-            try
-            {
-                JToken cmd = JObject.Parse(json)["cmd"];
-                return cmd != null && cmd.Type == JTokenType.String && (string)cmd == "pronto";
-            }
-            catch (JsonException)
-            {
-                return false;
-            }
         }
 
         private void AoFechar(object sender, EventArgs e)

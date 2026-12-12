@@ -27,6 +27,8 @@ A incorporação usa o **AutoCAD completo 2023 para Windows** na máquina de que
 
 O registro diário em `%APPDATA%\TrichesDoc\logs` informa o resultado e o caminho de cada saída. PDFs e desenhos sem imagens usam o exportador do Revit diretamente.
 
+Por padrão, o TrichesDoc remove os logs diários com mais de 30 dias dessa pasta. Para ajustar o prazo em dias, defina a variável de ambiente `TRICHESDOC_LOG_DIAS` antes de abrir o Revit. Use `0` para desativar a limpeza.
+
 ## Compilar e gerar o instalador
 
 O plugin e o instalador usam a versão definida em `Directory.Build.props`. Para compilar, use Windows x64 com Revit 2023, AutoCAD 2023 e SDK .NET 8. As janelas de detalhamento usam o runtime Microsoft Edge WebView2. O projeto referencia as DLLs locais da Autodesk e compila para .NET Framework 4.8. Para instalações em outras pastas, defina `RevitDir` e `AutoCADDir` antes do build.

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Autodesk.Revit.DB;
+using TrichesDoc.Core.Documentacao;
 
 namespace TrichesDoc.Revit.Documentacao
 {
@@ -31,7 +32,7 @@ namespace TrichesDoc.Revit.Documentacao
         {
             var alvo = (AlvoDetalhamento)MemberwiseClone();
             alvo.ChaveGrupo = ChaveGrupoDescricao;
-            alvo.Perfil = "description_diameter";
+            alvo.Perfil = PerfisEtiqueta.DescricaoDiametro;
             return alvo;
         }
     }

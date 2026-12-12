@@ -143,9 +143,9 @@ namespace TrichesDoc.Revit.Documentacao
             {
                 var host = doc.GetElement(alvo.IdElemento);
                 if (host == null) continue;
-                double angulo = alvo.Papel == "pipe" ? Math.Round((Math.Atan2(alvo.Fim.Y - alvo.Inicio.Y,
+                double angulo = alvo.Papel == PapeisAlvo.Trecho ? Math.Round((Math.Atan2(alvo.Fim.Y - alvo.Inicio.Y,
                     alvo.Fim.X - alvo.Inicio.X) * 180 / Math.PI + 180) % 180) : -1;
-                var parametro = host.get_Parameter(alvo.Categoria == "pipe" ? BuiltInParameter.RBS_PIPE_DIAMETER_PARAM
+                var parametro = host.get_Parameter(alvo.Categoria == CategoriasAlvo.Tubulacao ? BuiltInParameter.RBS_PIPE_DIAMETER_PARAM
                     : BuiltInParameter.RBS_CONDUIT_DIAMETER_PARAM);
                 double diametro = parametro?.HasValue == true ? Math.Round(parametro.AsDouble(), 6) : -1;
                 foreach (string chave in new[] { alvo.ChaveGrupoDescricao, alvo.ChaveGrupo })

@@ -43,14 +43,14 @@ namespace TrichesDoc.Revit.Documentacao
             string texto = tag.TagText;
             if (string.IsNullOrWhiteSpace(texto))
                 throw new DetalhamentoIndisponivelException("Identificador sem conteúdo para este hospedeiro.");
-            if (alvo.Padrao.StartsWith("hidro_", StringComparison.Ordinal))
+            if (alvo.Padrao.StartsWith(RedesHidrossanitarias.Prefixo, StringComparison.Ordinal))
             {
-                if (alvo.Papel == "riser" && !PadraoHidrossanitario.ExibeCodigoDeColuna(texto))
+                if (alvo.Papel == PapeisAlvo.Prumada && !PadraoHidrossanitario.ExibeCodigoDeColuna(texto))
                     throw new DetalhamentoIndisponivelException("O identificador não apresenta um código de coluna reconhecido.");
-                if (alvo.Papel == "pipe" && !TiposDetalhamentoPadrao.ExibeDiametro(texto))
+                if (alvo.Papel == PapeisAlvo.Trecho && !TiposDetalhamentoPadrao.ExibeDiametro(texto))
                     throw new DetalhamentoIndisponivelException("O identificador não apresenta o diâmetro do trecho.");
             }
-            bool descricao = alvo.Perfil == "description_diameter";
+            bool descricao = alvo.Perfil == PerfisEtiqueta.DescricaoDiametro;
             if (alvo.RamalId.HasValue && !(descricao
                     ? TiposDetalhamentoPadrao.TemDescricao(texto, tipo.Name)
                     : TiposDetalhamentoPadrao.ExibeDiametro(texto) && !TiposDetalhamentoPadrao.TemPalavrasDeMaterial(texto)))
@@ -61,14 +61,14 @@ namespace TrichesDoc.Revit.Documentacao
                     && item.Texto == texto && CaixasEquivalentes(item.Nativa, nativa))
                 .OrderByDescending(item => item.HostId == alvo.Id).FirstOrDefault();
             CaixaPapel contorno = amostra?.Tinta ?? nativa;
-            Parameter largura = host.get_Parameter(alvo.Categoria == "pipe"
+            Parameter largura = host.get_Parameter(alvo.Categoria == CategoriasAlvo.Tubulacao
                 ? BuiltInParameter.RBS_PIPE_OUTER_DIAMETER : BuiltInParameter.RBS_CONDUIT_DIAMETER_PARAM);
             double raio = largura?.HasValue == true ? largura.AsDouble() * frame.PaperScale / 2 : 0;
             double margemRaster = Math.Max(0, Math.Min(folga, Math.Min(0.5, afastamento - raio - 0.3)));
             bool Aceitar(CaixaPapel caixa, IReadOnlyList<PontoPapel> chamada) =>
                 obstaculos.RasterClear(caixa, folga, margemRaster, chamada, raio + 1);
 
-            bool trecho = alvo.Papel == "pipe";
+            bool trecho = alvo.Papel == PapeisAlvo.Trecho;
             var papel = trecho ? PapelEtiquetaDetalhamento.Trecho : PapelEtiquetaDetalhamento.Prumada;
             var proximas = PosicionamentoDetalhamento.Candidatas(ancora, contorno, papel, eixo, afastamento).ToList();
             var complementares = PosicionamentoDetalhamento.CandidatasComplementares(ancora, contorno, papel, eixo, afastamento).ToList();

@@ -39,7 +39,7 @@ namespace TrichesDoc.Revit.Documentacao
             var resultado = new ResultadoDetalhamentoPadrao();
             var frame = new DetalhamentoFrame(vista);
             var alvosRaster = coleta.Alvos.Select(alvo =>
-                new AlvoRasterDetalhamento(alvo.Inicio, alvo.Fim, alvo.Papel == "pipe")).ToArray();
+                new AlvoRasterDetalhamento(alvo.Inicio, alvo.Fim, alvo.Papel == PapeisAlvo.Trecho)).ToArray();
             var obstaculos = DetalhamentoObstaculos.Collect(doc, vista, frame, alvosRaster, raster, medidas);
             resultado.RasterCalibrado = obstaculos.HasRaster;
             resultado.Avisos.AddRange(obstaculos.Notes.OrderBy(nota => nota));
@@ -63,13 +63,14 @@ namespace TrichesDoc.Revit.Documentacao
                 FamilySymbol tipo;
                 try { tipo = doc.GetElement(TiposDetalhamentoPadrao.Resolver(doc, alvo, escolhido, tiposResolvidos)) as FamilySymbol; }
                 catch (DetalhamentoIndisponivelException ex) { return ex.Message; }
-                var categoria = alvo.Categoria == "pipe" ? BuiltInCategory.OST_PipeTags : BuiltInCategory.OST_ConduitTags;
+                var categoria = alvo.Categoria == CategoriasAlvo.Tubulacao
+                    ? BuiltInCategory.OST_PipeTags : BuiltInCategory.OST_ConduitTags;
                 if (tipo?.Category == null || DetalhamentoId.Valor(tipo.Category.Id) != (long)categoria)
                     return "Tipo selecionado incompatível com o hospedeiro.";
                 if (vista.AreAnnotationCategoriesHidden || vista.GetCategoryHidden(tipo.Category.Id))
                     return "Categoria de anotação desativada em Visibilidade/Gráficos.";
 
-                if (alvo.Papel == "riser")
+                if (alvo.Papel == PapeisAlvo.Prumada)
                 {
                     var ancora = frame.Paper(alvo.Inicio.Add(alvo.Fim.Subtract(alvo.Inicio).Multiply(0.5)));
                     var bloqueios = new List<long?>();
@@ -114,10 +115,11 @@ namespace TrichesDoc.Revit.Documentacao
             }
 
             foreach (var alvo in coleta.Alvos.Where(item => !item.RamalId.HasValue)
-                .OrderBy(item => item.Papel != "riser").ThenBy(item =>
+                .OrderBy(item => item.Papel != PapeisAlvo.Prumada).ThenBy(item =>
                 {
                     double comprimento = Math.Round(item.ProjetadoMm, 3);
-                    bool trechoHidro = item.Papel == "pipe" && item.Padrao.StartsWith("hidro_", StringComparison.Ordinal);
+                    bool trechoHidro = item.Papel == PapeisAlvo.Trecho &&
+                        item.Padrao.StartsWith(RedesHidrossanitarias.Prefixo, StringComparison.Ordinal);
                     return trechoHidro ? -comprimento : comprimento;
                 }).ThenBy(item => item.Id))
             {
