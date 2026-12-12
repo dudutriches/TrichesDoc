@@ -4,11 +4,13 @@ No Revit 2023, abra uma planta editável e acione **TrichesDoc → Detalhamento 
 
 Use o ícone **ⓘ** para consultar o escopo, as medidas no papel e o limite de tags. Se a coleta ignorar elementos, a prévia também oferece ajuda para consultar os motivos. Com a dica aberta, **Esc** fecha apenas a ajuda e mantém a prévia.
 
+Escolha **Não incluir** para deixar um grupo fora das tentativas de identificação. Isso evita pendências por falta de tipo. Os elementos continuam contando como obstáculos. Em ramais, você pode escolher separadamente a descrição com DN e as etiquetas de DN por trecho.
+
 ## PPCI
 
 O comando percorre os conectores dos tubos. Tenta colocar uma descrição com DN por ramal, começando pelos trechos mais longos. Se nenhum trecho comportar a descrição ao longo do tubo, tenta uma posição com chamada nos trechos recusados por esse motivo. Cada trecho com pelo menos 6 mm no papel recebe uma tentativa de DN. Os trechos mais curtos ficam como reserva quando a bitola ainda precisa de identificação.
 
-Multicamada usa a variante em milímetros e gás metálico usa polegadas. As prumadas são consolidadas por passagem conectada e precisam alcançar a faixa do pavimento. Para gás, SHP e eletroduto, a continuidade indica a variante **SUBIDA**, **DESCIDA** ou **SUBIDA E DESCIDA** da família. Quando a prumada atravessa o pavimento e a variante combinada não é única ou compatível, a busca tenta a neutra. A busca das variantes de gás leva em conta a unidade do tubo.
+Multicamada usa a variante em milímetros e gás metálico usa polegadas. As prumadas são consolidadas por passagem conectada e precisam alcançar a faixa do pavimento. Para gás, SHP e eletroduto, a continuidade indica a variante **SUBIDA**, **DESCIDA** ou **SUBIDA E DESCIDA** da família. Se faltar a seta correta, o comando procura uma única variante neutra compatível na mesma família, respeitando a unidade do gás. Sem escolha segura, a prumada aparece nas **Pendências**.
 
 ## Hidrossanitário
 
@@ -22,7 +24,7 @@ A prévia mostra a disciplina, a planta, a escala e o escopo. Confira primeiro a
 
 O botão de aplicação indica a quantidade de tags novas. **Descartar prévia** reverte as tags da execução. Quando nenhuma tag é criada, a janela permite revisar as ocorrências e fechar. O comando preserva anotações existentes e usa as famílias carregadas no projeto.
 
-O motor confere caixa, associação ao hospedeiro, limites da vista e percurso das chamadas. Quando a imagem da vista passa pela calibração, a área vazia da caixa aproximada de uma marca de vista local pode receber uma tag sem chamada se houver pelo menos 1 mm livre ao redor do texto. Para chamadas e sem imagem calibrada, continua valendo a reserva integral da marca. Posições vetadas ficam no relatório.
+O motor confere caixa, associação ao hospedeiro, limites da vista e percurso das chamadas. Ele considera também os eixos de tubos e eletrodutos curtos para evitar que uma etiqueta sem chamada pareça pertencer ao vizinho. Quando a imagem da vista passa pela calibração, a área vazia da caixa aproximada de uma marca de vista local pode receber uma tag sem chamada se houver pelo menos 1 mm livre ao redor do texto. Para chamadas e sem imagem calibrada, continua valendo a reserva integral da marca. Posições vetadas ficam no relatório.
 
 Sem recorte ativo, os obstáculos são procurados até 200 mm no papel em volta dos alvos. Nos vínculos, o comando reserva os contornos dos modelos e as anotações das plantas de origem, de todos os pavimentos, por projeção. A região de recorte visível da própria vista não conta como marca. O comando para sem criar tags acima de 18 000 elementos visíveis na vista, 10 000 elementos de modelo vinculados no recorte ou 45 000 trechos de obstáculo.
 

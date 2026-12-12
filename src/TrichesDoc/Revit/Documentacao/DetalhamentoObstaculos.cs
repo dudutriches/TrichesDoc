@@ -373,16 +373,23 @@ namespace TrichesDoc.Revit.Documentacao
                 return;
             BuiltInCategory category = CategoryId(element);
             bool cad = element is ImportInstance;
+            bool pipe = category == BuiltInCategory.OST_PipeCurves;
+            bool conduit = category == BuiltInCategory.OST_Conduit;
             if (!cad && (Math.Max(box.MaxY - box.MinY, box.MaxX - box.MinX) <= 18 ||
                          category == BuiltInCategory.OST_Columns || category == BuiltInCategory.OST_StructuralColumns ||
                          category == BuiltInCategory.OST_StructuralFoundation))
             {
-                AddBox(box.Expandir(InkMm / 2), key);
+                // A caixa bloqueia colisões, mas só o eixo evita associar uma tag ao tubo vizinho.
+                if ((pipe || conduit) && element.Location is LocationCurve axis && axis.Curve is Curve curve && curve.IsBound)
+                {
+                    Increment();
+                    Body.AdicionarCaixaComEixo(box.Expandir(InkMm / 2), key, Axes,
+                        TransformPoints(curve.Tessellate(), transform).Select(Frame.Paper));
+                }
+                else AddBox(box.Expandir(InkMm / 2), key);
                 return;
             }
 
-            bool pipe = category == BuiltInCategory.OST_PipeCurves;
-            bool conduit = category == BuiltInCategory.OST_Conduit;
             if (element.Location is LocationCurve location)
             {
                 double width = 0;

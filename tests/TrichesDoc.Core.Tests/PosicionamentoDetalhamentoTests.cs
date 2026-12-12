@@ -163,6 +163,37 @@ namespace TrichesDoc.Core.Tests
         }
 
         [Fact]
+        public void Associacao_TrechoCurtoConservaACaixaEMudaOLadoDaEtiquetaVizinha()
+        {
+            var corpos = new IndiceEspacialDetalhamento();
+            var eixos = new IndiceEspacialDetalhamento();
+            var trecho = new TrechoPapel(Ponto(0, 0), Ponto(40, 0));
+            eixos.AdicionarTrecho(trecho.Inicio, trecho.Fim, 51);
+            var curta = new CaixaPapel(14.5, 7.5, 25.5, 8.5);
+            corpos.AdicionarCaixaComEixo(curta, 52, eixos, Caminho((15, 8), (25, 8)));
+
+            Assert.Equal(curta, Assert.Single(corpos.Consultar(curta)).Caixa);
+            var contorno = new CaixaPapel(-3, -1, 3, 1);
+            var candidatas = PosicionamentoDetalhamento.Candidatas(Ponto(20, 0), contorno,
+                PapelEtiquetaDetalhamento.Trecho, trecho, afastamento: 4);
+            var posicao = PosicionamentoDetalhamento.EscolherPosicao(candidatas, contorno, corpos,
+                chaveHospedeiro: 51, indiceChamadas: new IndiceEspacialDetalhamento(),
+                preferirProximidade: true, eixo: trecho, vizinhos: eixos);
+            Assert.Equal(new CaixaPapel(17, -6, 23, -4), posicao.Caixa);
+            Assert.Null(posicao.Chamada);
+        }
+
+        [Fact]
+        public void Associacao_ProjecaoVerticalConservaACaixaSemCriarEixoDeComprimentoZero()
+        {
+            var corpos = new IndiceEspacialDetalhamento();
+            var eixos = new IndiceEspacialDetalhamento();
+            corpos.AdicionarCaixaComEixo(Contorno, null, eixos, Caminho((0, 0), (0, 0)));
+            Assert.Equal(1, corpos.Contagem);
+            Assert.Equal(0, eixos.Contagem);
+        }
+
+        [Fact]
         public void Diagnostico_DistingueColisaoEnvelopeEImagemSemContarDuasVezes()
         {
             var anotacoes = new IndiceEspacialDetalhamento();
