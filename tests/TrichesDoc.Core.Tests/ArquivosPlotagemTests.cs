@@ -59,6 +59,33 @@ namespace TrichesDoc.Core.Tests
         }
 
         [Fact]
+        public void ImagemComExtensaoDefinidaPeloRevitPreservaDestinoExistente()
+        {
+            File.WriteAllText(Path.Combine(pasta, "Vista.tif"), "anterior");
+            Assert.Throws<IOException>(() => ArquivosPlotagem.Publicar(pasta, "Vista", temp =>
+            {
+                File.WriteAllText(Path.Combine(temp, "Vista.tif"), "nova imagem");
+                return ".tif";
+            }));
+            Assert.Equal("anterior", File.ReadAllText(Path.Combine(pasta, "Vista.tif")));
+            Assert.Single(Directory.GetFileSystemEntries(pasta));
+        }
+
+        [Fact]
+        public void IfcComVinculoUsaPastaPropriaAoLadoDoConjuntoDwg()
+        {
+            Directory.CreateDirectory(Path.Combine(pasta, "A1"));
+            string arquivo = ArquivosPlotagem.Exportar(pasta, "A1", ".ifc", temp =>
+            {
+                File.WriteAllText(Path.Combine(temp, "A1.ifc"), "modelo");
+                File.WriteAllText(Path.Combine(temp, "A1-arquitetura.ifc"), "vínculo");
+                return true;
+            }, "A1 - IFC");
+            Assert.Equal(Path.Combine("A1 - IFC", "A1.ifc"), arquivo);
+            Assert.Equal("vínculo", File.ReadAllText(Path.Combine(pasta, "A1 - IFC", "A1-arquitetura.ifc")));
+        }
+
+        [Fact]
         public void PdfCombinadoAceitaNomesRepetidosAteHabilitarDwg()
         {
             var pedido = new PedidoPlotagem

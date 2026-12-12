@@ -19,7 +19,7 @@ using Forms = System.Windows.Forms;
 
 namespace TrichesDoc.Plotagem
 {
-    internal sealed class JanelaPlotter
+    internal sealed partial class JanelaPlotter
     {
         private readonly Window _janela;
         private readonly DataGrid _tabela;
@@ -32,19 +32,25 @@ namespace TrichesDoc.Plotagem
         private readonly ICollectionView _visiveis;
         private readonly ListCollectionView _marcados;
         private readonly string[] _configuracoesDwg;
+        private readonly int _filtroInicial;
+        private FormatoPlotagem _formatosAtivos;
         private PedidoPlotagem _pedido;
         private bool _alterandoVisiveis;
 
         public static PedidoPlotagem Escolher(IntPtr owner, List<ItemPlotagem> itens,
-            string[] configuracoesDwg, string nomeProjeto)
+            string[] configuracoesDwg, string nomeProjeto, IParametrosNome parametros = null,
+            IReadOnlyDictionary<string, RegrasIfc> setupsIfc = null, Action<ResourceDictionary> obterEstilo = null)
         {
-            var plotter = new JanelaPlotter(itens, configuracoesDwg, nomeProjeto);
+            var plotter = new JanelaPlotter(itens, configuracoesDwg, nomeProjeto, parametros, setupsIfc);
             if (owner != IntPtr.Zero)
                 new WindowInteropHelper(plotter._janela).Owner = owner;
-            return plotter._janela.ShowDialog() == true ? plotter._pedido : null;
+            if (plotter._janela.ShowDialog() != true) return null;
+            obterEstilo?.Invoke(plotter._janela.Resources);
+            return plotter._pedido;
         }
 
-        private JanelaPlotter(List<ItemPlotagem> itens, string[] configuracoesDwg, string nomeProjeto)
+        private JanelaPlotter(List<ItemPlotagem> itens, string[] configuracoesDwg, string nomeProjeto,
+            IParametrosNome parametros, IReadOnlyDictionary<string, RegrasIfc> setupsIfc)
         {
             using (var recurso = typeof(JanelaPlotter).Assembly.GetManifestResourceStream(
                 "TrichesDoc.Plotagem.JanelaPlotter.xaml"))
@@ -54,6 +60,9 @@ namespace TrichesDoc.Plotagem
                 _janela = (Window)XamlReader.Load(recurso);
             }
 
+            _parametros = parametros;
+            _setupsIfc = setupsIfc;
+            _regras = RegrasPlotter.Carregar();
             _janela.FontFamily = FonteDasJanelas.Familia;
             _janela.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             var area = SystemParameters.WorkArea;
@@ -82,9 +91,12 @@ namespace TrichesDoc.Plotagem
             _filtro = Controle<ComboBox>("FiltroTipo");
             _busca = Controle<TextBox>("Busca");
             bool temFolhas = itens.Any(i => i.Tipo == "Folha");
-            _filtro.SelectedIndex = temFolhas ? 0 : 1;
+            bool mostrarTabelas = itens.Any(i => i.Tipo == "Tabela" && i.Atual) ||
+                (!temFolhas && itens.Count > 0 && itens.All(i => i.Tipo == "Tabela"));
+            _filtroInicial = mostrarTabelas ? 4 : temFolhas ? 0 : 1;
+            _filtro.SelectedIndex = _filtroInicial;
             _linhas = new ObservableCollection<Linha>(itens.Select(i =>
-                new Linha(i, i.Atual && (!temFolhas || i.Tipo == "Folha"))));
+                new Linha(i, i.Atual && (!temFolhas || mostrarTabelas || i.Tipo == "Folha"))));
             foreach (var linha in _linhas)
                 linha.PropertyChanged += AoMarcar;
 
@@ -100,12 +112,14 @@ namespace TrichesDoc.Plotagem
             configuracao.Items.Add(padraoRevit);
             foreach (string nome in _configuracoesDwg)
                 configuracao.Items.Add(nome);
-            configuracao.SelectedItem = _configuracoesDwg.FirstOrDefault(nome =>
-                string.Equals(nome, "Padrão UnMEP", StringComparison.OrdinalIgnoreCase)) ?? padraoRevit;
             Controle<TextBox>("NomePdf").Text = ArquivosPlotagem.NomeSeguro(
                 string.IsNullOrWhiteSpace(nomeProjeto) ? "Pranchas" : nomeProjeto);
 
             Controle<TextBox>("PadraoPranchas").TextChanged += (s, e) => AtualizarNomesDasPranchas();
+            _linhaIfc = new Linha(new ItemPlotagem { Tipo = "IFC do projeto", Nome = nomeProjeto,
+                Arquivo = Controle<TextBox>("NomePdf").Text }, true);
+            Controle<TextBox>("NomeIfc").Text = _linhaIfc.Arquivo;
+            InicializarOpcoes(itens);
             _filtro.SelectionChanged += (s, e) => AtualizarFiltro();
             _busca.TextChanged += (s, e) => AtualizarFiltro();
             _fila.SelectionChanged += (s, e) => AtualizarOrdem();
@@ -113,6 +127,7 @@ namespace TrichesDoc.Plotagem
             {
                 if (e.OriginalSource != _etapas) return;
                 EncerrarEdicao();
+                if (_etapas.SelectedIndex == 3) MostrarAtualizacoesIfc();
                 AtualizarContagem();
             };
             Controle<Button>("Anterior").Click += (s, e) => _etapas.SelectedIndex--;
@@ -121,7 +136,7 @@ namespace TrichesDoc.Plotagem
             Controle<Button>("Descer").Click += (s, e) => Mover(1);
             Controle<Button>("Marcar").Click += (s, e) => MarcarVisiveis(true);
             Controle<Button>("Desmarcar").Click += (s, e) => MarcarVisiveis(false);
-            foreach (string nome in new[] { "Pdf", "Dwg", "Combinar" })
+            foreach (string nome in new[] { "Pdf", "Dwg", "Ifc", "Imagem", "Excel", "IfcGlobal", "Combinar", "AmbosPdf" })
                 Controle<CheckBox>(nome).Click += (s, e) => AtualizarFormatos();
             Controle<Button>("Procurar").Click += (s, e) => EscolherPasta();
             Controle<Button>("Exportar").Click += (s, e) => Confirmar();
@@ -155,8 +170,9 @@ namespace TrichesDoc.Plotagem
             var linha = (Linha)objeto;
             int filtro = _filtro.SelectedIndex;
             if ((filtro == 0 && linha.Item.Tipo != "Folha") ||
-                (filtro == 1 && linha.Item.Tipo == "Folha") ||
-                (filtro == 3 && !linha.Marcado))
+                (filtro == 1 && linha.Item.Tipo != "Vista") ||
+                (filtro == 3 && !linha.Marcado) || (filtro == 4 && linha.Item.Tipo != "Tabela") ||
+                (filtro == 5 && !linha.Item.Vista3D) || _tiposOcultos.Contains(TipoDaLinha(linha.Item)))
                 return false;
 
             string busca = _busca.Text.Trim();
@@ -198,7 +214,9 @@ namespace TrichesDoc.Plotagem
 
         private void AoMarcar(object sender, PropertyChangedEventArgs e)
         {
-            if (_alterandoVisiveis || e.PropertyName != nameof(Linha.Marcado)) return;
+            if (_alterandoVisiveis || e.PropertyName != nameof(Linha.Marcado) && !string.IsNullOrEmpty(e.PropertyName)) return;
+            var linha = (Linha)sender;
+            if (linha.Marcado) AplicarNomeAtual(linha, false);
             _marcados.Refresh();
             if (_filtro.SelectedIndex == 3)
                 _janela.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(AtualizarFiltro));
@@ -212,7 +230,11 @@ namespace TrichesDoc.Plotagem
             try
             {
                 foreach (var linha in _visiveis.Cast<Linha>().ToList())
+                {
+                    if (!linha.PodeIncluir) continue;
+                    if (marcar && !linha.Marcado) AplicarNomeAtual(linha, false);
                     linha.Marcado = marcar;
+                }
             }
             finally
             {
@@ -232,15 +254,14 @@ namespace TrichesDoc.Plotagem
         private void AtualizarNomesDasPranchas()
         {
             string padrao = Controle<TextBox>("PadraoPranchas").Text;
-            string erro = PadraoNomePrancha.Validar(padrao);
+            string erro = _regras.PerfisNome.Ativo == null ? PadraoNomePrancha.Validar(padrao) : null;
             var aviso = Controle<TextBlock>("ErroPadraoPranchas");
             aviso.Text = erro;
             aviso.Visibility = erro == null ? Visibility.Collapsed : Visibility.Visible;
             if (erro != null) return;
 
-            bool usarPadrao = !string.IsNullOrWhiteSpace(padrao);
-            foreach (var linha in _linhas.Where(l => l.Item.Tipo == "Folha"))
-                linha.AplicarPadrao(usarPadrao ? PadraoNomePrancha.Formatar(padrao, linha.Item) : null);
+            foreach (var linha in _linhas.Where(l => l.Marcado))
+                AplicarNomeAtual(linha, false);
         }
 
         private void Mover(int passo)
@@ -254,6 +275,7 @@ namespace TrichesDoc.Plotagem
             _linhas.Move(_linhas.IndexOf(atual), _linhas.IndexOf(vizinha));
             _fila.SelectedItem = atual;
             _fila.ScrollIntoView(atual);
+            OrdemManual();
             AtualizarOrdem();
         }
 
@@ -261,17 +283,72 @@ namespace TrichesDoc.Plotagem
         {
             bool pdf = Marcado("Pdf");
             bool dwg = Marcado("Dwg");
+            bool combinado = pdf && Marcado("Combinar");
             Controle<CheckBox>("Combinar").IsEnabled = pdf;
-            Controle<TextBox>("NomePdf").IsEnabled = pdf && Marcado("Combinar");
-            Controle<Label>("RotuloNomePdf").IsEnabled = pdf && Marcado("Combinar");
+            Controle<CheckBox>("AmbosPdf").IsEnabled = combinado;
+            Controle<TextBox>("NomePdf").IsEnabled = combinado;
+            Controle<Label>("RotuloNomePdf").IsEnabled = combinado;
+            Controle<CheckBox>("IfcGlobal").IsEnabled = Marcado("Ifc");
+            var visibilidadeIfc = Marcado("Ifc") && Marcado("IfcGlobal") ? Visibility.Visible : Visibility.Collapsed;
+            Controle<TextBox>("NomeIfc").Visibility = visibilidadeIfc;
+            Controle<Label>("RotuloNomeIfc").Visibility = visibilidadeIfc;
             Controle<CheckBox>("Mesclar").IsEnabled = dwg;
             Controle<ComboBox>("Configuracao").IsEnabled = dwg;
             Controle<Label>("RotuloConfiguracao").IsEnabled = dwg;
-            Controle<Button>("Exportar").IsEnabled = pdf || dwg;
-            string tipoPdf = Marcado("Combinar") ? "PDF combinado" : "PDF individual";
-            Controle<TextBlock>("FormatosFila").Text = pdf
-                ? (dwg ? tipoPdf + " + DWG" : tipoPdf)
-                : (dwg ? "DWG" : "Nenhum formato selecionado");
+            var ativos = new List<string>();
+            var mascara = FormatoPlotagem.Nenhum;
+            foreach (var par in _colunasFormatos)
+            {
+                var nome = par.Key.ToString();
+                bool ativo = Marcado(nome);
+                Controle<ContentControl>("Icone" + nome).Content = IconesPlotter.CriarIcone(par.Key, 38, ativo);
+                par.Value.Visibility = ativo ? Visibility.Visible : Visibility.Collapsed;
+                if (ativo) { ativos.Add(RotuloFormato(par.Key)); mascara |= par.Key; }
+            }
+            if (_formatosAtivos != mascara) AplicarFormatos(mascara);
+            Controle<TextBlock>("IfcNaFila").Visibility = visibilidadeIfc;
+            Controle<TextBlock>("FilaSemLinhas").Text = visibilidadeIfc == Visibility.Visible
+                ? "O IFC do projeto inteiro está incluído." : "Marque itens em Conteúdo para montar a fila de exportação.";
+            Controle<Button>("Exportar").IsEnabled = ativos.Count > 0;
+            Controle<TextBlock>("FormatosFila").Text = string.Join(" + ", ativos);
+            if (_etapas.SelectedIndex == 3) MostrarAtualizacoesIfc();
+        }
+
+        private void MostrarAtualizacoesIfc()
+        {
+            var aviso = Controle<TextBlock>("AtualizacoesIfc");
+            var alteracoes = new List<string>();
+            if (Marcado("Ifc") && (Marcado("IfcGlobal") || _linhas.Any(l => l.UsaIfc)))
+            {
+                if (_regras.Ifc.ArmazenarGuidsNoProjeto) alteracoes.Add("os GUIDs dos elementos");
+                if (_regras.Ifc.AtualizarEnderecoDoProjeto) alteracoes.Add("o endereço do projeto");
+            }
+            aviso.Visibility = alteracoes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            aviso.Text = "Após exportar o IFC, a Plotter atualizará " + string.Join(" e ", alteracoes) + " no Revit.";
+        }
+
+        private void AplicarFormatos(FormatoPlotagem formatos)
+        {
+            _formatosAtivos = formatos;
+            _alterandoVisiveis = true;
+            try
+            {
+                foreach (var linha in _linhas)
+                {
+                    linha.ExibirFormatos(formatos);
+                    if (linha.Marcado) AplicarNomeAtual(linha, false);
+                }
+            }
+            finally { _alterandoVisiveis = false; }
+            _marcados.Refresh();
+            switch (formatos)
+            {
+                case FormatoPlotagem.Excel: _filtro.SelectedIndex = 4; break;
+                case FormatoPlotagem.Ifc: _filtro.SelectedIndex = 5; break;
+                case FormatoPlotagem.Ifc | FormatoPlotagem.Excel: _filtro.SelectedIndex = 2; break;
+                default: _filtro.SelectedIndex = _filtroInicial; break;
+            }
+            AtualizarFiltro();
         }
 
         private void EscolherPasta()
@@ -297,6 +374,10 @@ namespace TrichesDoc.Plotagem
                 Itens = _linhas.Where(l => l.Marcado).Select(l => l.Item).ToList(),
                 Pdf = Marcado("Pdf"),
                 Dwg = Marcado("Dwg"),
+                Ifc = Marcado("Ifc"), Imagem = Marcado("Imagem"), Excel = Marcado("Excel"),
+                IfcGlobal = Marcado("IfcGlobal"), NomeIfc = Controle<TextBox>("NomeIfc").Text.Trim(),
+                PdfIndividualTambem = Marcado("AmbosPdf"),
+                Regras = _regras,
                 CombinarPdf = Marcado("Pdf") && Marcado("Combinar"),
                 MesclarDwg = Marcado("Mesclar"),
                 ConfiguracaoDwg = configuracao > 0 ? _configuracoesDwg[configuracao - 1] : null,
@@ -304,7 +385,8 @@ namespace TrichesDoc.Plotagem
                 NomePdf = Controle<TextBox>("NomePdf").Text.Trim()
             };
             var campoPadrao = Controle<TextBox>("PadraoPranchas");
-            if ((pedido.Dwg || (pedido.Pdf && !pedido.CombinarPdf)) && pedido.Itens.Any(i => i.Tipo == "Folha") &&
+            if (_regras.PerfisNome.Ativo == null && pedido.Planejar().Any(saida =>
+                saida.Itens.Any(i => i.Tipo == "Folha") && (saida.Formato != FormatoPlotagem.Pdf || !pedido.CombinarPdf || pedido.PdfIndividualTambem)) &&
                 PadraoNomePrancha.Validar(campoPadrao.Text) != null)
             {
                 _etapas.SelectedIndex = 2;
@@ -324,7 +406,7 @@ namespace TrichesDoc.Plotagem
             _janela.DialogResult = true;
         }
 
-        private sealed class Linha : INotifyPropertyChanged
+        private sealed partial class Linha : INotifyPropertyChanged
         {
             private bool _marcado;
             private string _arquivoAntesDoPadrao;
@@ -332,6 +414,7 @@ namespace TrichesDoc.Plotagem
             {
                 Item = item;
                 _marcado = marcado;
+                _nomeOriginal = item.Arquivo;
             }
 
             public ItemPlotagem Item { get; }
@@ -361,14 +444,16 @@ namespace TrichesDoc.Plotagem
             }
             public bool Marcado
             {
-                get => _marcado;
+                get => _marcado && FormatosAtivos != FormatoPlotagem.Nenhum;
                 set
                 {
-                    if (_marcado == value) return;
+                    if (Marcado == value || !PodeIncluir) return;
+                    if (value && FormatosAtivos == FormatoPlotagem.Nenhum) Item.Formatos = null;
                     _marcado = value;
-                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Marcado)));
+                    NotificarSelecao();
                 }
             }
+            private void NotificarSelecao() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
             public event PropertyChangedEventHandler PropertyChanged;
         }
 
