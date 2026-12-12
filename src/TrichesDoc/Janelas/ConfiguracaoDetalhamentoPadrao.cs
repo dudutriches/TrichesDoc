@@ -32,7 +32,7 @@ namespace TrichesDoc.Janelas
             this.vista = vista;
             this.selecao = selecao;
             Disciplina = disciplina;
-            Filtrar(selecao.Count > 0, "both", escolhas);
+            Filtrar(selecao.Count > 0, PapeisAlvo.Ambos, escolhas);
         }
 
         internal string NomeVista => vista.Name;
@@ -77,9 +77,9 @@ namespace TrichesDoc.Janelas
                 string formato;
                 switch (grupo.Perfil)
                 {
-                    case "riser": formato = "Prumada"; break;
-                    case "description_diameter": formato = "Descrição + DN"; break;
-                    case "slope_diameter": formato = "Trecho inclinado"; break;
+                    case PerfisEtiqueta.Prumada: formato = "Prumada"; break;
+                    case PerfisEtiqueta.DescricaoDiametro: formato = "Descrição + DN"; break;
+                    case PerfisEtiqueta.InclinacaoDiametro: formato = "Trecho inclinado"; break;
                     default: formato = "DN"; break;
                 }
                 string unidade = string.IsNullOrWhiteSpace(grupo.RotuloUnidade) ? "" : " · " + grupo.RotuloUnidade;

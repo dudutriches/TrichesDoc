@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Plumbing;
+using TrichesDoc.Core.Documentacao;
 
 namespace TrichesDoc.Revit.Documentacao
 {
@@ -26,7 +27,8 @@ namespace TrichesDoc.Revit.Documentacao
                     alvo.MembrosRamal = ramos[grupo.Ramal];
                     alvo.MembrosDiametro = zonas[grupo.Zona];
                     if (!resultado.CoberturaDescricao.Overlaps(alvo.MembrosRamal))
-                        alvo.ChaveGrupoDescricao = ColetorDetalhamentoPadrao.ChaveGrupo(alvo.Categoria, alvo.Sistema, alvo.Papel, "description_diameter", alvo.Padrao);
+                        alvo.ChaveGrupoDescricao = ColetorDetalhamentoPadrao.ChaveGrupo(alvo.Categoria,
+                            alvo.Sistema, alvo.Papel, PerfisEtiqueta.DescricaoDiametro, alvo.Padrao);
                 }
                 alvos.Add(alvo);
             }
@@ -254,7 +256,7 @@ namespace TrichesDoc.Revit.Documentacao
             var id = DetalhamentoId.Valor(elemento.Id);
             var ids = new HashSet<long> { id };
             var pontos = new List<XYZ>();
-            if (!entrada.HasValue || ColetorDetalhamentoPadrao.Papel(entrada.Value.Inicio, entrada.Value.Fim) != "riser")
+            if (!entrada.HasValue || ColetorDetalhamentoPadrao.Papel(entrada.Value.Inicio, entrada.Value.Fim) != PapeisAlvo.Prumada)
                 return (ids, pontos);
 
             pontos.Add(entrada.Value.Inicio);
@@ -269,7 +271,8 @@ namespace TrichesDoc.Revit.Documentacao
                     var vizinho = DetalhamentoId.Valor(owner.Id);
                     if (visitados.Contains(vizinho)) continue;
                     var assinatura = Equivalencia(owner);
-                    if (assinatura.HasValue && ColetorDetalhamentoPadrao.Papel(assinatura.Value.Inicio, assinatura.Value.Fim) == "riser")
+                    if (assinatura.HasValue &&
+                        ColetorDetalhamentoPadrao.Papel(assinatura.Value.Inicio, assinatura.Value.Fim) == PapeisAlvo.Prumada)
                     {
                         visitados.Add(vizinho);
                         var candidatos = new[] { assinatura.Value.Inicio, assinatura.Value.Fim };

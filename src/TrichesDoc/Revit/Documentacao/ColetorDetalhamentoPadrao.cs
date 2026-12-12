@@ -14,13 +14,13 @@ namespace TrichesDoc.Revit.Documentacao
         private const int MaximoHospedeirosVisiveis = 18000;
 
         internal static ColetaDetalhamento Coletar(Document doc, View vista, DisciplinaDetalhamento disciplina,
-            IEnumerable<ElementId> idsSelecionados = null, string modo = "both")
+            IEnumerable<ElementId> idsSelecionados = null, string modo = PapeisAlvo.Ambos)
         {
             try
             {
                 var planta = vista as ViewPlan;
                 DetalhamentoFrame.ValidateView(doc, planta);
-                if (modo != "both" && modo != "riser" && modo != "pipe")
+                if (!PapeisAlvo.ModoValido(modo))
                     throw new DetalhamentoIndisponivelException("Modo de detalhamento desconhecido.");
                 var quadro = new DetalhamentoFrame(planta);
                 var faixa = quadro.ViewDepth(doc);
@@ -45,14 +45,14 @@ namespace TrichesDoc.Revit.Documentacao
                         if (categoria == null) continue;
                         var noEscopo = selecionados == null || selecionados.Contains(id);
                         if (noEscopo) visitados.Add(id);
-                        else if (hidro || modo == "riser" || categoria != "pipe") continue;
+                        else if (hidro || modo == PapeisAlvo.Prumada || categoria != CategoriasAlvo.Tubulacao) continue;
 
                         void Ignorar(string motivo)
                         {
                             if (noEscopo) resultado.Ignorados.Add(new PendenciaDetalhamento(id, motivo));
                         }
 
-                        var tipoSistema = categoria == "pipe" ? TipoDoSistema(doc, elemento) : null;
+                        var tipoSistema = categoria == CategoriasAlvo.Tubulacao ? TipoDoSistema(doc, elemento) : null;
                         var rede = PadraoDaDisciplina(doc, elemento, categoria, tipoSistema, disciplina);
                         if (rede == null)
                         {
@@ -74,7 +74,7 @@ namespace TrichesDoc.Revit.Documentacao
                         var inicio = eixo.GetEndPoint(0);
                         var fim = eixo.GetEndPoint(1);
                         var papel = Papel(inicio, fim);
-                        if (modo != "both" && modo != papel)
+                        if (modo != PapeisAlvo.Ambos && modo != papel)
                         {
                             Ignorar("Função fora do modo ou da vista.");
                             continue;
@@ -87,12 +87,12 @@ namespace TrichesDoc.Revit.Documentacao
                         }
                         var delta = quadro.Paper(visivel.Value.Fim) - quadro.Paper(visivel.Value.Inicio);
                         var projetado = Math.Sqrt(delta.X * delta.X + delta.Y * delta.Y);
-                        if (papel == "pipe" && projetado <= 0.05)
+                        if (papel == PapeisAlvo.Trecho && projetado <= 0.05)
                         {
                             Ignorar("Eixo sem comprimento projetado na vista.");
                             continue;
                         }
-                        if (!hidro && papel == "pipe" && elemento is Pipe tubo) tubos.Add(tubo);
+                        if (!hidro && papel == PapeisAlvo.Trecho && elemento is Pipe tubo) tubos.Add(tubo);
                         if (!noEscopo) continue;
                         if (resultado.Existentes.Contains(id))
                         {
@@ -109,17 +109,19 @@ namespace TrichesDoc.Revit.Documentacao
                             Id = id, IdElemento = elemento.Id, Categoria = categoria, Sistema = sistema, Papel = papel,
                             Perfil = perfil, Padrao = padrao, ChaveGrupo = ChaveGrupo(categoria, sistema, papel, perfil, padrao),
                             Inicio = visivel.Value.Inicio, Fim = visivel.Value.Fim, ProjetadoMm = projetado,
-                            ComprimentoM = eixo.Length * 0.3048, Direcao = papel == "riser" ? "unknown" : null
+                            ComprimentoM = eixo.Length * 0.3048,
+                            Direcao = papel == PapeisAlvo.Prumada ? ContinuidadesPrumada.Desconhecida : null
                         };
 
-                        if (categoria == "conduit" && papel == "pipe" && projetado < RamaisDetalhamentoPadrao.TrechoCurtoMm)
+                        if (categoria == CategoriasAlvo.Eletroduto &&
+                            papel == PapeisAlvo.Trecho && projetado < RamaisDetalhamentoPadrao.TrechoCurtoMm)
                         {
                             try { trechosCurtos.Add(id, RamaisDetalhamentoPadrao.TrechoCurto(elemento, quadro.PaperScale)); }
                             catch (Exception) { /* Sem conectividade legível o trecho continua candidato. */ }
                         }
-                        if (papel == "riser")
+                        if (papel == PapeisAlvo.Prumada)
                         {
-                            alvo.Continuidade = "unknown";
+                            alvo.Continuidade = ContinuidadesPrumada.Desconhecida;
                             try
                             {
                                 var passagem = RamaisDetalhamentoPadrao.PassagemVertical(elemento);
@@ -161,13 +163,14 @@ namespace TrichesDoc.Revit.Documentacao
 
         private static string Continuidade(List<XYZ> pontos, DetalhamentoFrame quadro, (double Min, double Max) faixa)
         {
-            if (pontos.Count == 0) return "unknown";
+            if (pontos.Count == 0) return ContinuidadesPrumada.Desconhecida;
             var profundidades = pontos.Select(quadro.Depth).ToArray();
             var paraCima = profundidades.Max() >= faixa.Max - 0.005;
             var paraBaixo = profundidades.Min() <= faixa.Min + 0.005;
-            if (!paraCima && !paraBaixo && (double.IsInfinity(faixa.Min) || double.IsInfinity(faixa.Max))) return "unknown";
-            if (paraCima) return paraBaixo ? "both" : "above";
-            return paraBaixo ? "below" : null;
+            if (!paraCima && !paraBaixo && (double.IsInfinity(faixa.Min) || double.IsInfinity(faixa.Max)))
+                return ContinuidadesPrumada.Desconhecida;
+            if (paraCima) return paraBaixo ? ContinuidadesPrumada.Ambas : ContinuidadesPrumada.Acima;
+            return paraBaixo ? ContinuidadesPrumada.Abaixo : null;
         }
 
         internal static bool VisivelNaVista(View vista, Element elemento)
@@ -267,17 +270,20 @@ namespace TrichesDoc.Revit.Documentacao
 
         private static void AdicionarGrupo(ColetaDetalhamento resultado, AlvoDetalhamento alvo)
         {
-            var gas = alvo.Padrao == "gas_mm" || alvo.Padrao == "gas_pol";
+            var gas = PadroesDetalhamento.VarianteGas(alvo.Padrao);
             if (!resultado.Grupos.TryGetValue(alvo.ChaveGrupo, out var grupo))
             {
                 grupo = new GrupoDetalhamento
                 {
                     Chave = alvo.ChaveGrupo, Categoria = alvo.Categoria, Sistema = gas ? "Sistema de Gás" : alvo.Sistema,
-                    Papel = alvo.Papel, Perfil = alvo.Perfil, Padrao = gas ? "gas" : alvo.Padrao, Direcao = alvo.Direcao,
-                    RotuloComprimento = alvo.RamalId.HasValue ? (alvo.Perfil == "description_diameter" ?
+                    Papel = alvo.Papel, Perfil = alvo.Perfil, Direcao = alvo.Direcao,
+                    Padrao = gas ? PadroesDetalhamento.Gas : alvo.Padrao,
+                    RotuloComprimento = alvo.RamalId.HasValue ? (alvo.Perfil == PerfisEtiqueta.DescricaoDiametro ?
                         "Descrição no trecho representativo" : "DN dos demais trechos") : string.Empty,
-                    RotuloUnidade = alvo.Categoria == "pipe" && alvo.Papel == "pipe" ? (gas ? "Multicamada em mm e aço em polegadas" :
-                        alvo.Padrao == "shp" ? "DN em polegadas" : "DN em mm") : string.Empty
+                    RotuloUnidade = alvo.Categoria == CategoriasAlvo.Tubulacao && alvo.Papel == PapeisAlvo.Trecho
+                        ? (gas ? "Multicamada em mm e aço em polegadas" :
+                            alvo.Padrao == PadroesDetalhamento.Shp ? "DN em polegadas" : "DN em mm")
+                        : string.Empty
                 };
                 resultado.Grupos.Add(alvo.ChaveGrupo, grupo);
             }
@@ -287,10 +293,10 @@ namespace TrichesDoc.Revit.Documentacao
 
         internal static string ChaveGrupo(string categoria, string sistema, string papel, string perfil, string padrao)
         {
-            if (padrao == "gas" || padrao == "gas_mm" || padrao == "gas_pol")
+            if (padrao == PadroesDetalhamento.Gas || PadroesDetalhamento.VarianteGas(padrao))
             {
                 sistema = "Sistema de Gás";
-                padrao = "gas";
+                padrao = PadroesDetalhamento.Gas;
             }
             return JsonConvert.SerializeObject(new[] { categoria, sistema, papel, perfil, padrao });
         }
@@ -298,14 +304,15 @@ namespace TrichesDoc.Revit.Documentacao
         internal static string Categoria(Element elemento)
         {
             var id = DetalhamentoId.Valor(elemento?.Category?.Id);
-            if (id == (long)BuiltInCategory.OST_PipeCurves) return "pipe";
-            return id == (long)BuiltInCategory.OST_Conduit ? "conduit" : null;
+            if (id == (long)BuiltInCategory.OST_PipeCurves) return CategoriasAlvo.Tubulacao;
+            return id == (long)BuiltInCategory.OST_Conduit ? CategoriasAlvo.Eletroduto : null;
         }
 
         internal static string Papel(XYZ inicio, XYZ fim)
         {
             var dz = Math.Abs(fim.Z - inicio.Z);
-            return dz > 1e-7 && RamaisDetalhamentoPadrao.DistanciaXY(inicio, fim) <= 0.0175 * dz ? "riser" : "pipe";
+            return dz > 1e-7 && RamaisDetalhamentoPadrao.DistanciaXY(inicio, fim) <= 0.0175 * dz
+                ? PapeisAlvo.Prumada : PapeisAlvo.Trecho;
         }
 
         internal static string PadraoDaDisciplina(Document doc, Element elemento, string categoria,
@@ -313,7 +320,7 @@ namespace TrichesDoc.Revit.Documentacao
         {
             var padraoAtual = TiposDetalhamentoPadrao.PadraoDoHospedeiro(categoria,
                 NomeDoSistema(doc, elemento, categoria, sistema), NomeDoTipo(doc, elemento));
-            var rede = padraoAtual == "generic_mm"
+            var rede = padraoAtual == PadroesDetalhamento.GenericoMm
                 ? PadraoHidrossanitario.Rede(sistema?.SystemClassification.ToString(), sistema?.Abbreviation, sistema?.Name)
                 : null;
             return disciplina == DisciplinaDetalhamento.Hidrossanitario ? rede : (rede == null ? padraoAtual : null);
@@ -321,8 +328,8 @@ namespace TrichesDoc.Revit.Documentacao
 
         internal static string PerfilDoHospedeiro(Element elemento, string papel, string rede, DisciplinaDetalhamento disciplina)
         {
-            if (papel == "riser") return "riser";
-            if (disciplina == DisciplinaDetalhamento.Ppci) return "diameter";
+            if (papel == PapeisAlvo.Prumada) return PerfisEtiqueta.Prumada;
+            if (disciplina == DisciplinaDetalhamento.Ppci) return PerfisEtiqueta.Diametro;
             var inclinacao = elemento.get_Parameter(BuiltInParameter.RBS_PIPE_SLOPE);
             return PadraoHidrossanitario.PerfilDoTrecho(rede,
                 inclinacao?.StorageType == StorageType.Double ? inclinacao.AsDouble() : 0);
@@ -337,7 +344,7 @@ namespace TrichesDoc.Revit.Documentacao
 
         internal static string NomeDoSistema(Document doc, Element elemento, string categoria, PipingSystemType sistema)
         {
-            if (categoria == "pipe") return sistema?.Name ?? "Sem sistema atribuído";
+            if (categoria == CategoriasAlvo.Tubulacao) return sistema?.Name ?? "Sem sistema atribuído";
             var tipo = NomeDoTipo(doc, elemento);
             return string.IsNullOrEmpty(tipo) ? "Sem tipo identificado" : $"Tipo: {tipo}";
         }
