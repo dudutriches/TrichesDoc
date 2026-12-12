@@ -22,7 +22,9 @@ Em **Nomenclatura**, escolha o perfil do lote ou **Modelo livre** para usar `POS
 
 ## Acompanhamento
 
-A fila exibe cada saída com seu formato, nome e resultado. **Interromper** pausa o lote entre chamadas ao Revit. **Retomar** continua as saídas pendentes. **Tentar falhas novamente** repete as saídas que falharam e conserva as já concluídas. Clique duas vezes em uma saída concluída para abri-la. Para DWGs ou IFCs com arquivos auxiliares, mantenha o conjunto na mesma pasta.
+A fila exibe cada saída com seu formato, nome e resultado. As linhas ficam verdes assim que o arquivo é publicado. Ao selecionar uma linha concluída, o verde fica mais intenso. A coluna **Estado** mantém o texto de cada resultado, inclusive quando há aviso.
+
+**Interromper** pausa o lote entre chamadas ao Revit. **Retomar** continua as saídas pendentes. **Tentar falhas novamente** repete as saídas que falharam e conserva as já concluídas. Clique duas vezes em uma saída concluída para abri-la. Os DWGs ficam ao lado dos PDFs na pasta escolhida, sem subpastas por prancha. Mantenha os arquivos auxiliares e as referências externas junto aos desenhos. A Plotter reutiliza um auxiliar de mesmo nome e conteúdo. Se o conteúdo for diferente, ela informa o conflito e preserva os arquivos existentes. As pastas de exportações anteriores permanecem intactas.
 
 ## Referência funcional do UnMEP
 
@@ -39,6 +41,8 @@ A área temporária de exportação, a preservação de destinos existentes e o 
 ## Incorporação de imagens no DWG
 
 O Revit grava as imagens de prancha e selo como referências raster. O TrichesDoc lê essas referências na exportação temporária e prepara uma apresentação OLE estática com os pixels da imagem. Para selos em blocos, calcula a posição de cada inserção na folha. O AutoCAD tem restrições de exibição de OLE dentro de referências de blocos. [Objetos OLE no AutoCAD](https://help.autodesk.com/cloudhelp/2027/ENU/AutoCAD-Core/files/GUID-3C5E48B1-B494-4592-9FEB-B99CB57295B9.htm)
+
+Nos lotes com imagens, a Plotter reutiliza uma sessão exclusiva do AutoCAD enquanto a fila avança. Uma pausa ou o fim da fila libera a sessão. A próxima conversão abre outra, se necessário. Cada desenho é verificado separadamente.
 
 O Core Console prepara o desenho. A aplicação desktop salva o DWG na versão solicitada e o reabre para conferência. A validação verifica o tipo de OLE, a camada, o bloco proprietário, os quatro cantos e o conteúdo da imagem. Os PNGs temporários só são removidos depois da verificação de todos os desenhos da folha. [Formato OLE2FRAME](https://help.autodesk.com/cloudhelp/2024/ENU/AutoCAD-DXF/files/GUID-77747CE6-82C6-4452-97ED-4CEEB38BE960.htm)
 

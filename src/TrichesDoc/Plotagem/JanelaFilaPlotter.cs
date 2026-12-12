@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -16,10 +17,22 @@ namespace TrichesDoc.Plotagem
     internal sealed class JanelaFilaPlotter
     {
         private enum EstadoSaida { Aguardando, Exportando, Concluído, Falhou, Interrompido }
-        private sealed class Entrada
+        private sealed class Entrada : INotifyPropertyChanged
         {
+            private EstadoSaida _estado;
+            public event PropertyChangedEventHandler PropertyChanged;
             public SaidaPlotagem Saida { get; set; }
-            public EstadoSaida Estado { get; set; }
+            public EstadoSaida Estado
+            {
+                get => _estado;
+                set
+                {
+                    _estado = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Estado)));
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MarcaEstado)));
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Informacao)));
+                }
+            }
             public string Detalhe { get; set; }
             public string Aviso { get; set; }
             public string Informacao => Aviso ?? Detalhe;
@@ -50,6 +63,7 @@ namespace TrichesDoc.Plotagem
         private bool _pausada, _processando, _fechada;
         private Queue<Entrada> _aExecutar;
         internal bool NovoLote { get; private set; }
+        internal event Action FilaParada;
 
         internal JanelaFilaPlotter(IntPtr dono, ResourceDictionary estilo, PedidoPlotagem pedido, Func<SaidaPlotagem,string> gerar)
         {
@@ -92,9 +106,19 @@ namespace TrichesDoc.Plotagem
                 ItemsSource = _entradas, CanUserSortColumns = false };
             foreach (var par in new[] { new[] {"Formato","Formato"}, new[] {"Saída","Saida.Nome"}, new[] {"Estado","MarcaEstado"}, new[] {"Arquivo ou motivo","Informacao"} })
                 _grade.Columns.Add(new DataGridTextColumn { Header = par[0], Binding = new Binding(par[1]),
+                    ElementStyle = (Style)_janela.FindResource("TextoCelula"),
                     Width = par[1] == "Saida.Nome" || par[1] == "Informacao" ? new DataGridLength(1,DataGridLengthUnitType.Star) : DataGridLength.Auto });
             var linhas = new Style(typeof(DataGridRow), _janela.TryFindResource(typeof(DataGridRow)) as Style);
-            linhas.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding("Informacao")));
+            linhas.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding(nameof(Entrada.Informacao))));
+            var concluida = new DataTrigger { Binding = new Binding(nameof(Entrada.Estado)), Value = EstadoSaida.Concluído };
+            concluida.Setters.Add(new Setter(Control.BackgroundProperty, new DynamicResourceExtension("FundoConcluido")));
+            linhas.Triggers.Add(concluida);
+            var selecionada = new MultiDataTrigger();
+            selecionada.Conditions.Add(new Condition(new Binding(nameof(Entrada.Estado)), EstadoSaida.Concluído));
+            selecionada.Conditions.Add(new Condition(new Binding(nameof(DataGridRow.IsSelected))
+                { RelativeSource = RelativeSource.Self }, true));
+            selecionada.Setters.Add(new Setter(Control.BackgroundProperty, new DynamicResourceExtension("FundoConcluidoSelecionado")));
+            linhas.Triggers.Add(selecionada);
             _grade.RowStyle = linhas;
             _grade.SelectionChanged += (s,e) => AtualizarAbrirArquivo();
             _grade.MouseDoubleClick += (s,e) => AbrirSelecionado();
@@ -146,8 +170,8 @@ namespace TrichesDoc.Plotagem
             _resumo.Text = $"{concluidos} de {_entradas.Count} arquivos gerados · {_pedido.Pasta}" +
                 (falhas ? "\nConsulte o motivo na fila ou no log: " + Log.ArquivoDeHoje : "") +
                 (_pausada && pendentes ? "\nExportação interrompida. Retome para continuar." : "");
-            _grade.Items.Refresh();
             AtualizarAbrirArquivo();
+            if (parado) FilaParada?.Invoke();
         }
 
         private void Reiniciar(bool repetirFalhas)
@@ -156,8 +180,9 @@ namespace TrichesDoc.Plotagem
                 e.Estado == EstadoSaida.Interrompido || e.Estado == EstadoSaida.Aguardando));
             foreach (var entrada in _aExecutar)
             {
-                entrada.Estado = EstadoSaida.Aguardando;
                 entrada.Detalhe = null;
+                entrada.Aviso = null;
+                entrada.Estado = EstadoSaida.Aguardando;
             }
             _pausada = false;
             Atualizar();
@@ -198,7 +223,7 @@ namespace TrichesDoc.Plotagem
                     entrada.Estado = EstadoSaida.Concluído;
                 }
                 catch (Autodesk.Revit.Exceptions.OperationCanceledException) { entrada.Estado = EstadoSaida.Interrompido; _pausada = true; }
-                catch (Exception ex) { entrada.Estado = EstadoSaida.Falhou; entrada.Detalhe = ex.Message; }
+                catch (Exception ex) { entrada.Detalhe = ex.Message; entrada.Estado = EstadoSaida.Falhou; }
                 finally { _processando = false; Atualizar(); }
                 if (!_pausada && !_fechada) Agendar();
             }));

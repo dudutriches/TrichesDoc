@@ -10,66 +10,56 @@ using TrichesDoc.Core.Infra;
 
 namespace TrichesDoc.Plotagem
 {
-    internal static class IncorporarImagensDwg
+    internal sealed class IncorporarImagensDwg : IDisposable
     {
         private static readonly HashSet<string> ExtensoesRaster = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             ".png", ".jpg", ".jpeg", ".bmp", ".dib", ".tif", ".tiff", ".gif", ".tga", ".pcx", ".jp2"
         };
 
-        internal static void Processar(string pasta)
+        private Process _processo;
+        private string _trabalho;
+        private int _sequencia;
+        private DiagnosticoCad _diagnostico;
+
+        internal void Processar(string pasta)
         {
+            pasta = Path.GetFullPath(pasta);
             var imagens = new HashSet<string>(Directory.EnumerateFiles(pasta, "*", SearchOption.AllDirectories)
                 .Where(f => ExtensoesRaster.Contains(Path.GetExtension(f))).Select(Path.GetFullPath),
                 StringComparer.OrdinalIgnoreCase);
             if (imagens.Count == 0) return;
 
-            string console = LocalizarAutoCad();
-            string pacote = Path.Combine(Path.GetDirectoryName(typeof(IncorporarImagensDwg).Assembly.Location), "cad");
-            string script = Path.Combine(pacote, "incorporar.scr");
-            if (!File.Exists(script) || !File.Exists(Path.Combine(pacote, "TrichesDoc.Cad.dll")))
-                throw new FileNotFoundException("Componente CAD ausente. Reinstale o pacote completo do TrichesDoc.");
-
-            string trabalho = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "TrichesDoc-" + Guid.NewGuid().ToString("N"))).FullName;
-            try
+            var incorporadas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var candidatos = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var desenhos = Directory.GetFiles(pasta, "*.dwg", SearchOption.AllDirectories);
+            foreach (string dwg in desenhos)
             {
-                var incorporadas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var candidatos = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                var desenhos = Directory.GetFiles(pasta, "*.dwg", SearchOption.AllDirectories);
-                foreach (string dwg in desenhos)
-                {
-                    // O novo desenho fica ao lado do original para preservar os caminhos relativos das XRefs.
-                    string novo = Path.Combine(Path.GetDirectoryName(dwg), Guid.NewGuid().ToString("N") + ".dwg");
-                    string recibo = Path.Combine(trabalho, Guid.NewGuid().ToString("N") + ".txt");
-                    Executar(console, pacote, script, trabalho, pasta, dwg, novo, recibo);
-                    string[] linhas = File.Exists(recibo) ? File.ReadAllLines(recibo) : Array.Empty<string>();
-                    if (linhas.FirstOrDefault() != "OK")
-                        throw new IOException("Falha ao incorporar imagens em " + Path.GetFileName(dwg) + ". " +
-                            (linhas.Length > 1 ? linhas[1] : "O AutoCAD não confirmou a conversão."),
-                            linhas.Length > 2 ? new InvalidOperationException(string.Join(Environment.NewLine, linhas.Skip(2))) : null);
-                    if (!File.Exists(novo) || new FileInfo(novo).Length == 0)
-                        throw new IOException("O AutoCAD não produziu o desenho verificado.");
-                    candidatos.Add(dwg, novo);
-                    foreach (string imagem in linhas.Skip(1))
-                        if (!string.IsNullOrWhiteSpace(imagem)) incorporadas.Add(Path.GetFullPath(imagem));
-                }
-                // Uma imagem pode ser compartilhada por vários DWGs ou estar fora da exportação.
-                // Remover apenas cópias criadas pelo Revit e apenas após verificar todos os desenhos.
-                var pendentes = imagens.Where(imagem => !incorporadas.Contains(imagem)).ToArray();
-                if (pendentes.Length > 0)
-                    throw new IOException("O AutoCAD não confirmou a incorporação de: " +
-                        string.Join(", ", pendentes.Select(Path.GetFileName)));
-                // Todos os desenhos leem as XRefs originais. Os candidatos só assumem os
-                // nomes definitivos depois que o último desenho do lote passou na verificação.
-                foreach (var par in candidatos)
-                    File.Replace(par.Value, par.Key, null);
-                foreach (string imagem in imagens)
-                    File.Delete(imagem);
+                // O novo desenho fica ao lado do original para preservar os caminhos relativos das XRefs.
+                string novo = Path.Combine(Path.GetDirectoryName(dwg), Guid.NewGuid().ToString("N") + ".dwg");
+                string[] linhas = Executar(pasta, dwg, novo);
+                if (linhas.FirstOrDefault() != "OK")
+                    throw new IOException("Falha ao incorporar imagens em " + Path.GetFileName(dwg) + ". " +
+                        (linhas.Length > 1 ? linhas[1] : "O AutoCAD não confirmou a conversão."),
+                        linhas.Length > 2 ? new InvalidOperationException(string.Join(Environment.NewLine, linhas.Skip(2))) : null);
+                if (!File.Exists(novo) || new FileInfo(novo).Length == 0)
+                    throw new IOException("O AutoCAD não produziu o desenho verificado.");
+                candidatos.Add(dwg, novo);
+                foreach (string imagem in linhas.Skip(1))
+                    if (!string.IsNullOrWhiteSpace(imagem)) incorporadas.Add(Path.GetFullPath(imagem));
             }
-            finally
-            {
-                LimparPerfil(trabalho);
-            }
+            // Uma imagem pode ser compartilhada por vários DWGs ou estar fora da exportação.
+            // Remover apenas cópias criadas pelo Revit e apenas após verificar todos os desenhos.
+            var pendentes = imagens.Where(imagem => !incorporadas.Contains(imagem)).ToArray();
+            if (pendentes.Length > 0)
+                throw new IOException("O AutoCAD não confirmou a incorporação de: " +
+                    string.Join(", ", pendentes.Select(Path.GetFileName)));
+            // Todos os desenhos leem as XRefs originais. Os candidatos só assumem os
+            // nomes definitivos depois que o último desenho do lote passou na verificação.
+            foreach (var par in candidatos)
+                File.Replace(par.Value, par.Key, null);
+            foreach (string imagem in imagens)
+                File.Delete(imagem);
         }
 
         private static void LimparPerfil(string trabalho)
@@ -112,14 +102,21 @@ namespace TrichesDoc.Plotagem
             throw new FileNotFoundException("Para incorporar as imagens deste DWG, instale o AutoCAD 2023 na máquina de exportação.");
         }
 
-        private static void Executar(string console, string pacote, string script, string trabalho,
-            string pastaExportada, string entrada, string saida, string recibo)
+        private void Iniciar()
         {
+            string console = LocalizarAutoCad();
+            string pacote = Path.Combine(Path.GetDirectoryName(typeof(IncorporarImagensDwg).Assembly.Location), "cad");
+            string script = Path.Combine(pacote, "incorporar.scr");
+            if (!File.Exists(script) || !File.Exists(Path.Combine(pacote, "TrichesDoc.Cad.dll")))
+                throw new FileNotFoundException("Componente CAD ausente. Reinstale o pacote completo do TrichesDoc.");
+
+            _trabalho = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "TrichesDoc-" + Guid.NewGuid().ToString("N"))).FullName;
+            // Iniciar em branco. Até uma cópia do DWG pode manter os rasters originais bloqueados.
             var inicio = new ProcessStartInfo
             {
                 FileName = console,
-                Arguments = $"/i \"{entrada}\" /s \"{script}\" /isolate TrichesDoc \"{trabalho}\" /readonly",
-                WorkingDirectory = trabalho,
+                Arguments = $"/s \"{script}\" /isolate TrichesDoc \"{_trabalho}\"",
+                WorkingDirectory = _trabalho,
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardError = true,
@@ -127,30 +124,85 @@ namespace TrichesDoc.Plotagem
             };
             inicio.EnvironmentVariables["TRICHESDOC_CAD_PASTA"] = pacote;
             inicio.EnvironmentVariables["TRICHESDOC_CAD_DLL"] = Path.Combine(pacote, "TrichesDoc.Cad.dll");
-            inicio.EnvironmentVariables["TRICHESDOC_DWG_SAIDA"] = saida;
-            inicio.EnvironmentVariables["TRICHESDOC_DWG_ENTRADA"] = entrada;
-            inicio.EnvironmentVariables["TRICHESDOC_DWG_PASTA"] = pastaExportada;
-            inicio.EnvironmentVariables["TRICHESDOC_DWG_RECIBO"] = recibo;
-            using (var processo = new Process { StartInfo = inicio })
+            inicio.EnvironmentVariables["TRICHESDOC_DWG_LOTE"] = _trabalho;
+            using (var pai = Process.GetCurrentProcess())
+                inicio.EnvironmentVariables["TRICHESDOC_DWG_PAI"] = pai.Id.ToString(CultureInfo.InvariantCulture)
+                    + ":" + pai.StartTime.ToFileTimeUtc().ToString(CultureInfo.InvariantCulture);
+            _processo = new Process { StartInfo = inicio };
+            _diagnostico = new DiagnosticoCad();
+            _diagnostico.Iniciar(_processo);
+            _sequencia = 0;
+            Log.Info("Plotter: iniciou Core Console do lote, PID " + _processo.Id);
+        }
+
+        private string[] Executar(string pasta, string entrada, string saida)
+        {
+            var tempo = Stopwatch.StartNew();
+            try
             {
-                var diagnostico = new DiagnosticoCad();
-                diagnostico.Iniciar(processo);
-                try
+                if (_processo != null && _processo.HasExited) Encerrar();
+                if (_processo == null) Iniciar();
+                string prefixo = Path.Combine(_trabalho, (++_sequencia).ToString(CultureInfo.InvariantCulture));
+                string recibo = prefixo + ".recibo";
+                File.WriteAllLines(prefixo + ".tmp", new[] { pasta, entrada, saida });
+                File.Move(prefixo + ".tmp", prefixo + ".pedido");
+                while (!File.Exists(recibo))
                 {
-                    if (!processo.WaitForExit((int)TimeSpan.FromMinutes(5).TotalMilliseconds))
+                    if (_processo.WaitForExit(75))
                     {
-                        processo.Kill();
-                        processo.WaitForExit();
-                        throw new TimeoutException("O AutoCAD excedeu o tempo de conversão de " + Path.GetFileName(entrada));
+                        if (File.Exists(recibo)) break;
+                        throw new IOException($"O AutoCAD encerrou sem confirmar a incorporação (código {_processo.ExitCode}).");
                     }
-                    processo.WaitForExit(); // Aguarda a entrega das últimas linhas redirecionadas.
-                    if (!File.Exists(recibo))
-                        throw new IOException($"O AutoCAD encerrou sem confirmar a incorporação (código {processo.ExitCode}).");
+                    if (tempo.Elapsed > TimeSpan.FromMinutes(5))
+                        throw new TimeoutException("O AutoCAD excedeu o tempo de conversão de " + Path.GetFileName(entrada));
                 }
-                catch (Exception ex) { diagnostico.Registrar(ex); throw; }
-                finally { EncerrarSessaoSemGrupo(recibo + ".cad"); }
+
+                string[] linhas = File.ReadAllLines(recibo);
+                Log.Info($"Plotter: CAD #{_sequencia} {Path.GetFileName(entrada)} · {linhas.FirstOrDefault()} · {tempo.ElapsedMilliseconds} ms");
+                if (File.Exists(Path.Combine(_trabalho, "reiniciar"))) Encerrar();
+                return linhas;
+            }
+            catch (Exception ex)
+            {
+                var diagnostico = _diagnostico;
+                Encerrar();
+                diagnostico?.Registrar(ex);
+                throw;
             }
         }
+
+        // Interromper a fila libera também a instância gráfica. Uma retomada abre outra sob demanda.
+        internal void Encerrar()
+        {
+            if (_trabalho == null) return;
+            try
+            {
+                if (_processo == null || _processo.HasExited) return;
+                try { File.WriteAllText(Path.Combine(_trabalho, "fim"), ""); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    Log.Erro("Falha ao sinalizar o fim do lote CAD.", ex);
+                }
+                if (!_processo.WaitForExit(15000))
+                {
+                    _processo.Kill();
+                    _processo.WaitForExit(5000);
+                    Log.Info("Plotter: tempo esgotado ao encerrar o Core Console.");
+                }
+            }
+            catch (Exception ex) { Log.Erro("Falha ao encerrar o Core Console da Plotter.", ex); }
+            finally
+            {
+                _processo?.Dispose();
+                _processo = null;
+                _diagnostico = null;
+                EncerrarSessaoSemGrupo(Path.Combine(_trabalho, "sessao.cad"));
+                LimparPerfil(_trabalho);
+                _trabalho = null;
+            }
+        }
+
+        public void Dispose() => Encerrar();
 
         private static void EncerrarSessaoSemGrupo(string sessao)
         {
