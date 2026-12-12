@@ -151,20 +151,22 @@ namespace TrichesDoc.Plotagem
         {
             string nome = saida.Nome;
             var ids = saida.Itens.Select(i => ElementIdCompat.DeValor(i.Id)).ToList();
+            string subpasta = pedido.SubpastaDestino(saida.Formato);
+            string pastaDestino = subpasta == null ? pedido.Pasta : Path.Combine(pedido.Pasta, subpasta);
             string arquivo;
             try
             {
                 switch (saida.Formato)
                 {
                     case FormatoPlotagem.Pdf:
-                        arquivo = ArquivosPlotagem.Exportar(pedido.Pasta, nome, ".pdf", pasta =>
+                        arquivo = ArquivosPlotagem.Exportar(pastaDestino, nome, ".pdf", pasta =>
                         {
                             using (var opcoes = AplicarRegrasPdf.Criar(pedido.Regras.Pdf, nome)) return doc.Export(pasta, ids, opcoes);
                         });
                         break;
                     case FormatoPlotagem.Dwg:
                         saida.DwgRecuperado = false;
-                        arquivo = ArquivosPlotagem.Exportar(pedido.Pasta, nome, ".dwg", pasta =>
+                        arquivo = ArquivosPlotagem.Exportar(pastaDestino, nome, ".dwg", pasta =>
                         {
                             var escolha = pedido.ConfiguracaoDwg;
                             using (var opcoes = string.IsNullOrEmpty(escolha.Preset)
@@ -185,18 +187,19 @@ namespace TrichesDoc.Plotagem
                         });
                         break;
                     case FormatoPlotagem.Ifc:
-                        arquivo = ExportadoresAdicionais.Ifc(doc, saida.Itens.FirstOrDefault()?.Id, pedido.Pasta, nome, pedido.Regras.Ifc);
+                        arquivo = ExportadoresAdicionais.Ifc(doc, saida.Itens.FirstOrDefault()?.Id, pastaDestino, nome, pedido.Regras.Ifc);
                         break;
                     case FormatoPlotagem.Imagem:
-                        arquivo = ExportadoresAdicionais.Imagem(doc, saida.Itens[0].Id, pedido.Pasta, nome, pedido.Regras.Imagem);
+                        arquivo = ExportadoresAdicionais.Imagem(doc, saida.Itens[0].Id, pastaDestino, nome, pedido.Regras.Imagem);
                         break;
                     case FormatoPlotagem.Excel:
-                        arquivo = ExportadoresAdicionais.Excel(doc, saida.Itens[0].Id, pedido.Pasta, nome, pedido.Regras.Excel);
+                        arquivo = ExportadoresAdicionais.Excel(doc, saida.Itens[0].Id, pastaDestino, nome, pedido.Regras.Excel);
                         break;
                     default: throw new InvalidOperationException("Formato indisponível.");
                 }
-                Log.Info("Plotter: gerado " + Path.Combine(pedido.Pasta, arquivo));
-                return arquivo;
+                string relativo = subpasta == null ? arquivo : Path.Combine(subpasta, arquivo);
+                Log.Info("Plotter: gerado " + Path.Combine(pedido.Pasta, relativo));
+                return relativo;
             }
             catch (IfcPublicadoComAvisoException ex) { Log.Info("Plotter: " + ex.Message); throw; }
             catch (Autodesk.Revit.Exceptions.OperationCanceledException) { throw; }

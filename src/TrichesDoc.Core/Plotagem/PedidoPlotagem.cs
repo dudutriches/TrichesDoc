@@ -56,8 +56,31 @@ namespace TrichesDoc.Core.Plotagem
         public bool MesclarDwg { get; set; }
         public OpcaoDwg ConfiguracaoDwg { get; set; } = OpcaoDwg.Revit;
         public string Pasta { get; set; }
+        public bool UsarSubpastas { get; set; }
         public string NomePdf { get; set; }
         public RegrasPlotter Regras { get; set; } = new RegrasPlotter();
+
+        internal static string SubpastaFormato(string pastaMae, FormatoPlotagem formato)
+        {
+            string alvo = formato == FormatoPlotagem.Pdf ? "PDF" : formato == FormatoPlotagem.Dwg ? "DWG" : null;
+            if (alvo == null || string.IsNullOrWhiteSpace(pastaMae) || !Directory.Exists(pastaMae)) return null;
+            try
+            {
+                return new DirectoryInfo(pastaMae).EnumerateDirectories()
+                    .Select(d => d.Name)
+                    .Where(nome => string.Equals(nome, alvo, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(nome => nome == alvo)
+                    .FirstOrDefault();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
+                                       ex is ArgumentException || ex is NotSupportedException)
+            {
+                return null;
+            }
+        }
+
+        internal string SubpastaDestino(FormatoPlotagem formato) =>
+            UsarSubpastas ? SubpastaFormato(Pasta, formato) : null;
 
         internal List<SaidaPlotagem> Planejar()
         {

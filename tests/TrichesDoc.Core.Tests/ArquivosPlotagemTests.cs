@@ -84,7 +84,7 @@ namespace TrichesDoc.Core.Tests
         }
 
         [Fact]
-        public void LoteDwgPublicaAoLadoDosPdfsComPcpEImagemCompartilhada()
+        public void LoteDwgPublicaAoLadoDosPdfsComImagemCompartilhadaSemPcp()
         {
             foreach (string nome in new[] { "A1", "A2" })
             {
@@ -100,7 +100,8 @@ namespace TrichesDoc.Core.Tests
                 Assert.Equal(nome, File.ReadAllText(Path.Combine(pasta, relativo)));
             }
             Assert.Empty(Directory.GetDirectories(pasta));
-            Assert.Equal(7, Directory.GetFiles(pasta).Length);
+            Assert.Empty(Directory.GetFiles(pasta, "*.pcp"));
+            Assert.Equal(5, Directory.GetFiles(pasta).Length);
             Assert.Equal("selo", File.ReadAllText(Path.Combine(pasta, "logo.png")));
         }
 

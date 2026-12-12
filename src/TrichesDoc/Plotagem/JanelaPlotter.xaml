@@ -848,11 +848,15 @@
                     <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Top">
                         <TextBlock Text="Destino e execução" Style="{StaticResource TituloPagina}" Margin="0,0,0,4"/>
                     </Viewbox>
-                    <DockPanel Grid.Row="1">
-                        <Label Content="_Pasta de destino" Target="{Binding ElementName=Pasta}" Padding="0" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <Button x:Name="Procurar" DockPanel.Dock="Right" Content="Procurar…" Margin="8,0,0,0"/>
-                        <TextBox x:Name="Pasta" AutomationProperties.AutomationId="Pasta" AutomationProperties.Name="Pasta de destino"/>
-                    </DockPanel>
+                    <StackPanel Grid.Row="1">
+                        <DockPanel>
+                            <Label Content="_Pasta de destino" Target="{Binding ElementName=Pasta}" Padding="0" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <Button x:Name="Procurar" DockPanel.Dock="Right" Content="Procurar…" Margin="8,0,0,0"/>
+                            <TextBox x:Name="Pasta" AutomationProperties.AutomationId="Pasta" AutomationProperties.Name="Pasta de destino"/>
+                        </DockPanel>
+                        <CheckBox x:Name="UsarSubpastas" IsChecked="True" Visibility="Collapsed" Margin="0,7,0,0"
+                                  AutomationProperties.AutomationId="UsarSubpastas"/>
+                    </StackPanel>
                     <Grid Grid.Row="2" Margin="0,8,0,6">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal">

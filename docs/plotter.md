@@ -46,7 +46,7 @@ A fila exibe cada saída com seu formato, nome e resultado. A linha em andamento
 
 **Interromper** pausa o lote entre chamadas ao Revit. **Retomar** continua as saídas pendentes. **Repetir falhas** tenta gerar somente as saídas que falharam, com os mesmos nomes e a mesma pasta. Para mudar o destino ou o nome, use **Nova exportação**. Clique duas vezes em uma saída concluída para abri-la.
 
-Os DWGs ficam ao lado dos PDFs na pasta escolhida, sem subpastas por prancha. Mantenha os arquivos auxiliares e as referências externas junto aos desenhos. A Plotter reutiliza um auxiliar de mesmo nome e conteúdo. Se o conteúdo for diferente, ela informa o conflito e preserva os arquivos existentes. As pastas de exportações anteriores permanecem intactas.
+Por padrão, os DWGs ficam ao lado dos PDFs na pasta escolhida, sem subpastas por prancha, e os arquivos `.pcp` gerados pelo Revit são descartados. Se a pasta escolhida já contiver subpastas `PDF` e/ou `DWG` (em maiúsculas ou minúsculas), a etapa **Exportação** oferece direcionar automaticamente cada formato para a subpasta correspondente. Mantenha os arquivos auxiliares e as referências externas junto aos desenhos. A Plotter reutiliza um auxiliar de mesmo nome e conteúdo. Se o conteúdo for diferente, ela informa o conflito e preserva os arquivos existentes. As pastas de exportações anteriores permanecem intactas.
 
 ## Referência funcional do UnMEP
 
