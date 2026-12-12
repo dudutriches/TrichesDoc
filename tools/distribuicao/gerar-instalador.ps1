@@ -4,9 +4,10 @@ param(
     [Parameter(Mandatory)][string]$Pacote,
     [Parameter(Mandatory)][string]$WebView2,
     [string]$CompiladorNsis = 'makensis.exe',
-    [string]$Saida = (Join-Path $PSScriptRoot '../../artifacts/distribuicao')
+    [string]$Saida
 )
 $ErrorActionPreference = 'Stop'
+if (!$Saida) { $Saida = Join-Path $PSScriptRoot '../../artifacts/distribuicao' }
 $runtime = (Get-Item -LiteralPath $WebView2).FullName
 $assinatura = Get-AuthenticodeSignature -LiteralPath $runtime
 if ($assinatura.Status -ne 'Valid' -or $assinatura.SignerCertificate.Subject -notmatch '(^|,\s*)O=Microsoft Corporation(,|$)') {

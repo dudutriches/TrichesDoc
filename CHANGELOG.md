@@ -1,9 +1,10 @@
 # Histórico do TrichesDoc
 
-## [Não publicado]
+## [1.0.3](https://github.com/dudutriches/TrichesDoc/releases/tag/v1.0.3)
 
 - **DWG sem `.pcp`** — Descarta automaticamente os arquivos `.pcp` legados gerados pelo Revit durante a publicação do DWG.
 - **Subpastas `PDF` e `DWG`** — Quando a pasta de destino já contém subpastas `PDF` e/ou `DWG` (independentemente de maiúsculas/minúsculas), a etapa **Exportação** oferece direcionar automaticamente cada formato para sua subpasta.
+- **Pasta inicial do `.rvt`** — Ao clicar em **Procurar…** com o campo de destino em branco, o seletor abre diretamente na pasta onde o projeto `.rvt` está salvo.
 
 ## [1.0.2](https://github.com/dudutriches/TrichesDoc/releases/tag/v1.0.2)
 

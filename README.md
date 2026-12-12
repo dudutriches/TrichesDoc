@@ -4,13 +4,13 @@ Add-in da Triches Engenharia para **Autodesk Revit 2023**, com aba própria para
 
 ## Instalar no Revit 2023
 
-**[Baixar TrichesDoc 1.0.2 para Revit 2023 · Windows x64](https://github.com/dudutriches/TrichesDoc/releases/download/v1.0.2/TrichesDoc-1.0.2-Revit2023-x64.exe)**
+**[Baixar TrichesDoc 1.0.3 para Revit 2023 · Windows x64](https://github.com/dudutriches/TrichesDoc/releases/download/v1.0.3/TrichesDoc-1.0.3-Revit2023-x64.exe)**
 
-Feche o Revit, execute **TrichesDoc-1.0.2-Revit2023-x64.exe** e abra o Revit 2023 novamente. Se você já usa a versão 1.0.0 ou 1.0.1, pode instalar por cima com a mesma conta do Windows. A aba **TrichesDoc** carrega na próxima abertura. Se faltar o Microsoft Edge WebView2, o instalador precisa de internet para obtê-lo.
+Feche o Revit, execute **TrichesDoc-1.0.3-Revit2023-x64.exe** e abra o Revit 2023 novamente. Se você já usa a versão 1.0.0, 1.0.1 ou 1.0.2, pode instalar por cima com a mesma conta do Windows. A aba **TrichesDoc** carrega na próxima abertura. Se faltar o Microsoft Edge WebView2, o instalador precisa de internet para obtê-lo.
 
-A versão 1.0.2 inclui as correções de estabilidade do detalhamento, exportação IFC/DWG e as dicas **ⓘ** da Plotter e do Detalhamento. Na Plotter, use **Configuração DWG → Cores da vista (RGB)** para preservar as cores dos filtros em projetos de PPCI. A seleção automática continua preferindo o Padrão UnMEP.
+A versão 1.0.3 descarta os arquivos `.pcp` nos DWGs, direciona para subpastas `PDF`/`DWG` existentes e inicia o seletor de destino na pasta do `.rvt` salvo, além das correções de estabilidade e das dicas **ⓘ** da Plotter e do Detalhamento. Na Plotter, use **Configuração DWG → Cores da vista (RGB)** para preservar as cores dos filtros em projetos de PPCI. A seleção automática continua preferindo o Padrão UnMEP.
 
-Consulte a [publicação no GitHub](https://github.com/dudutriches/TrichesDoc/releases/tag/v1.0.2) para conferir o arquivo `SHA256SUMS.txt` ou veja o [histórico de mudanças](CHANGELOG.md) para comparar as versões.
+Consulte a [publicação no GitHub](https://github.com/dudutriches/TrichesDoc/releases/tag/v1.0.3) para conferir o arquivo `SHA256SUMS.txt` ou veja o [histórico de mudanças](CHANGELOG.md) para comparar as versões.
 
 ## Detalhar uma planta
 
@@ -50,7 +50,7 @@ Para gerar o executável de distribuição, use o NSIS 3 e o Evergreen Bootstrap
 
 ```powershell
 .\tools\distribuicao\gerar-instalador.ps1 -Pacote .\artifacts\TrichesDoc-Revit2023.zip -WebView2 .\MicrosoftEdgeWebview2Setup.exe
-.\tests\distribuicao\testar-instalador.ps1 -Exe .\artifacts\distribuicao\TrichesDoc-1.0.2-Revit2023-x64.exe -Pacote .\artifacts\TrichesDoc-Revit2023.zip
+.\tests\distribuicao\testar-instalador.ps1 -Exe .\artifacts\distribuicao\TrichesDoc-1.0.3-Revit2023-x64.exe -Pacote .\artifacts\TrichesDoc-Revit2023.zip
 ```
 
 O segundo comando confere o SHA-256, compara os arquivos instalados com o ZIP e testa instalação, reinstalação, migração, reversão de falhas e remoção em um perfil temporário. O ensaio preserva o perfil real de suplementos.
