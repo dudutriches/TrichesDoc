@@ -37,7 +37,7 @@ namespace TrichesDoc.Revit.Documentacao
 
         private static Dictionary<long, (long Ramal, long Zona)> Ramais(IEnumerable<Pipe> elementos)
         {
-            var tubos = elementos.ToDictionary(item => DetalhamentoId.Valor(item.Id));
+            var tubos = elementos.ToDictionary(item => ElementIdCompat.Valor(item.Id));
             var assinaturas = tubos.ToDictionary(item => item.Key, item => AssinaturaTubo(item.Value));
             var nos = tubos.ToDictionary(item => item.Key, item => (Element)item.Value);
             var ligacoes = new Dictionary<long, HashSet<long>>();
@@ -51,7 +51,7 @@ namespace TrichesDoc.Revit.Documentacao
                 vizinhos = new HashSet<long>();
                 foreach (var item in conectados)
                 {
-                    var vizinhoId = DetalhamentoId.Valor(item.Id);
+                    var vizinhoId = ElementIdCompat.Valor(item.Id);
                     vizinhos.Add(vizinhoId);
                     if (!nos.ContainsKey(vizinhoId) && AcessorioDeTubo(item)) nos.Add(vizinhoId, item);
                 }
@@ -130,9 +130,9 @@ namespace TrichesDoc.Revit.Documentacao
                 if (segmento == null || tubo.Diameter <= 0) return null;
                 var parametro = tubo.get_Parameter(BuiltInParameter.RBS_PIPING_SYSTEM_TYPE_PARAM);
                 var sistema = tubo.MEPSystem;
-                return ((DetalhamentoId.Valor(tubo.GetTypeId()), DetalhamentoId.Valor(segmento.Id),
-                    parametro != null && parametro.HasValue ? (long?)DetalhamentoId.Valor(parametro.AsElementId()) : null,
-                    sistema != null ? (long?)DetalhamentoId.Valor(sistema.Id) : null), Math.Round(tubo.Diameter, 6));
+                return ((ElementIdCompat.Valor(tubo.GetTypeId()), ElementIdCompat.Valor(segmento.Id),
+                    parametro != null && parametro.HasValue ? (long?)ElementIdCompat.Valor(parametro.AsElementId()) : null,
+                    sistema != null ? (long?)ElementIdCompat.Valor(sistema.Id) : null), Math.Round(tubo.Diameter, 6));
             }
             catch (Exception)
             {
@@ -150,7 +150,7 @@ namespace TrichesDoc.Revit.Documentacao
                     return Array.Empty<Element>(); // Derivações delimitam ramais.
 
                 var vizinhos = new List<Element>();
-                var id = DetalhamentoId.Valor(elemento.Id);
+                var id = ElementIdCompat.Valor(elemento.Id);
                 foreach (var ponta in pontas.Where(c => c.IsConnected))
                 {
                     var referencias = new Dictionary<(long, int), (Element Elemento, ConnectorType Tipo)>();
@@ -158,9 +158,9 @@ namespace TrichesDoc.Revit.Documentacao
                     {
                         if (!FisicoDeTubulacao(referencia) || !ponta.IsConnectedTo(referencia)) continue;
                         var owner = referencia.Owner;
-                        if (owner == null || !owner.Document.Equals(elemento.Document) || DetalhamentoId.Valor(owner.Id) == id)
+                        if (owner == null || !owner.Document.Equals(elemento.Document) || ElementIdCompat.Valor(owner.Id) == id)
                             continue;
-                        referencias[(DetalhamentoId.Valor(owner.Id), referencia.Id)] = (owner, referencia.ConnectorType);
+                        referencias[(ElementIdCompat.Valor(owner.Id), referencia.Id)] = (owner, referencia.ConnectorType);
                     }
                     if (referencias.Count > 1) return Array.Empty<Element>();
                     vizinhos.AddRange(referencias.Values.Where(item => item.Tipo == ConnectorType.End).Select(item => item.Elemento));
@@ -179,7 +179,7 @@ namespace TrichesDoc.Revit.Documentacao
 
         private static bool AcessorioDeTubo(Element item)
         {
-            var id = DetalhamentoId.Valor(item.Category?.Id);
+            var id = ElementIdCompat.Valor(item.Category?.Id);
             return id == (long)BuiltInCategory.OST_PipeFitting || id == (long)BuiltInCategory.OST_PipeAccessory;
         }
 
@@ -200,8 +200,8 @@ namespace TrichesDoc.Revit.Documentacao
             if (ColetorDetalhamentoPadrao.Categoria(elemento) == null || !(elemento.Location is LocationCurve local) || local.Curve == null)
                 return null;
             var sistema = elemento.get_Parameter(BuiltInParameter.RBS_PIPING_SYSTEM_TYPE_PARAM);
-            var idSistema = sistema != null && sistema.HasValue ? (long?)DetalhamentoId.Valor(sistema.AsElementId()) : null;
-            return ((DetalhamentoId.Valor(elemento.Category.Id), DetalhamentoId.Valor(elemento.GetTypeId()),
+            var idSistema = sistema != null && sistema.HasValue ? (long?)ElementIdCompat.Valor(sistema.AsElementId()) : null;
+            return ((ElementIdCompat.Valor(elemento.Category.Id), ElementIdCompat.Valor(elemento.GetTypeId()),
                     idSistema, Diametro(elemento, BuiltInParameter.RBS_PIPE_DIAMETER_PARAM),
                     Diametro(elemento, BuiltInParameter.RBS_CONDUIT_DIAMETER_PARAM)), local.Curve.GetEndPoint(0), local.Curve.GetEndPoint(1));
         }
@@ -215,7 +215,7 @@ namespace TrichesDoc.Revit.Documentacao
         internal static (HashSet<long> Curtos, HashSet<long> Longos) TrechoCurto(Element elemento, double escala)
         {
             var entrada = Equivalencia(elemento);
-            var id = DetalhamentoId.Valor(elemento.Id);
+            var id = ElementIdCompat.Valor(elemento.Id);
             var curtos = new HashSet<long> { id };
             var longos = new HashSet<long>();
             if (!entrada.HasValue) return (curtos, longos);
@@ -226,7 +226,7 @@ namespace TrichesDoc.Revit.Documentacao
             {
                 foreach (var owner in Referencias(fila.Dequeue()))
                 {
-                    var vizinho = DetalhamentoId.Valor(owner.Id);
+                    var vizinho = ElementIdCompat.Valor(owner.Id);
                     if (visitados.Contains(vizinho)) continue;
                     var assinatura = Equivalencia(owner);
                     if (assinatura.HasValue)
@@ -253,7 +253,7 @@ namespace TrichesDoc.Revit.Documentacao
         internal static (HashSet<long> Ids, List<XYZ> Pontos) PassagemVertical(Element elemento)
         {
             var entrada = Equivalencia(elemento);
-            var id = DetalhamentoId.Valor(elemento.Id);
+            var id = ElementIdCompat.Valor(elemento.Id);
             var ids = new HashSet<long> { id };
             var pontos = new List<XYZ>();
             if (!entrada.HasValue || ColetorDetalhamentoPadrao.Papel(entrada.Value.Inicio, entrada.Value.Fim) != PapeisAlvo.Prumada)
@@ -268,7 +268,7 @@ namespace TrichesDoc.Revit.Documentacao
             {
                 foreach (var owner in Referencias(fila.Dequeue()))
                 {
-                    var vizinho = DetalhamentoId.Valor(owner.Id);
+                    var vizinho = ElementIdCompat.Valor(owner.Id);
                     if (visitados.Contains(vizinho)) continue;
                     var assinatura = Equivalencia(owner);
                     if (assinatura.HasValue &&

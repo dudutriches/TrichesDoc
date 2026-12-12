@@ -9,6 +9,7 @@ using BIM.IFC.Export.UI;
 using Revit.IFC.Common.Enums;
 using Revit.IFC.Common.Extensions;
 using TrichesDoc.Core.Infra;
+using TrichesDoc.Revit;
 
 namespace TrichesDoc.Plotagem
 {
@@ -132,7 +133,7 @@ namespace TrichesDoc.Plotagem
             Action pendente = null;
             var sucesso = ComDocumento(doc, () =>
             {
-                var vista = idVista.HasValue ? doc.GetElement(new ElementId(idVista.Value)) as View3D : null;
+                var vista = idVista.HasValue ? doc.GetElement(ElementIdCompat.DeValor(idVista.Value)) as View3D : null;
                 if (idVista.HasValue && (vista == null || vista.IsTemplate))
                     throw new ArgumentException("Para um IFC por vista, escolha uma vista 3D do projeto.");
                 var c = Aplicar(r);
@@ -141,7 +142,8 @@ namespace TrichesDoc.Plotagem
                 var vistaGeometria = vista ?? doc.ActiveView;
                 if (c.UseActiveViewGeometry && vistaGeometria == null)
                     throw new InvalidOperationException("Abra uma vista para usar sua geometria na exportação IFC.");
-                c.ActiveViewId = c.UseActiveViewGeometry ? vistaGeometria.Id.IntegerValue : -1;
+                // O exportador IFC do Revit 2023 recebe um identificador de 32 bits.
+                c.ActiveViewId = c.UseActiveViewGeometry ? checked((int)ElementIdCompat.Valor(vistaGeometria.Id)) : -1;
                 string arquivo = nome + r.Extensao;
                 using (var grupo = new TransactionGroup(doc, "TrichesDoc · Preparar exportação IFC"))
                 using (var opcoes = new IFCExportOptions())

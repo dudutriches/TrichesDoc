@@ -6,6 +6,7 @@ using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using TrichesDoc.Core.Infra;
+using TrichesDoc.Revit;
 
 namespace TrichesDoc.Plotagem
 {
@@ -60,7 +61,7 @@ namespace TrichesDoc.Plotagem
 
         private static List<ItemPlotagem> ListarItens(Document doc)
         {
-            int atual = doc.ActiveView?.Id.IntegerValue ?? -1;
+            long atual = ElementIdCompat.Valor(doc.ActiveView?.Id);
             var itens = new List<ItemPlotagem>();
             using (var coletor = new FilteredElementCollector(doc))
             {
@@ -70,10 +71,11 @@ namespace TrichesDoc.Plotagem
                     var tabela = vista as ViewSchedule;
                     if (vista.IsTemplate || folha?.IsPlaceholder == true || tabela?.IsTitleblockRevisionSchedule == true ||
                         tabela?.IsInternalKeynoteSchedule == true || (tabela == null && !vista.CanBePrinted && !(vista is View3D))) continue;
+                    long id = ElementIdCompat.Valor(vista.Id);
                     itens.Add(new ItemPlotagem
                     {
-                        Id = vista.Id.IntegerValue,
-                        Atual = vista.Id.IntegerValue == atual,
+                        Id = checked((int)id),
+                        Atual = id == atual,
                         Tipo = folha != null ? "Folha" : tabela != null ? "Tabela" : "Vista",
                         TipoVista = folha != null ? "Folha" : tabela != null ? "Tabela" :
                             vista.get_Parameter(BuiltInParameter.VIEW_FAMILY)?.AsValueString() ?? vista.ViewType.ToString(),
@@ -147,7 +149,7 @@ namespace TrichesDoc.Plotagem
         private static string Gerar(Document doc, PedidoPlotagem pedido, SaidaPlotagem saida, IncorporarImagensDwg cad)
         {
             string nome = saida.Nome;
-            var ids = saida.Itens.Select(i => new ElementId(i.Id)).ToList();
+            var ids = saida.Itens.Select(i => ElementIdCompat.DeValor(i.Id)).ToList();
             string arquivo;
             try
             {

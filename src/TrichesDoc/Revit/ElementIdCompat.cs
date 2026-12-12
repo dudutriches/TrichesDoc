@@ -2,9 +2,9 @@ using System;
 using System.Linq.Expressions;
 using Autodesk.Revit.DB;
 
-namespace TrichesDoc.Revit.Documentacao
+namespace TrichesDoc.Revit
 {
-    internal static class DetalhamentoId
+    internal static class ElementIdCompat
     {
         private static readonly Func<ElementId, long> Leitura = CriarLeitura();
         private static readonly Func<long, ElementId> Criacao = CriarConstrutor();

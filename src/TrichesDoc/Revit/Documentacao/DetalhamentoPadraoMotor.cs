@@ -65,7 +65,7 @@ namespace TrichesDoc.Revit.Documentacao
                 catch (DetalhamentoIndisponivelException ex) { return ex.Message; }
                 var categoria = alvo.Categoria == CategoriasAlvo.Tubulacao
                     ? BuiltInCategory.OST_PipeTags : BuiltInCategory.OST_ConduitTags;
-                if (tipo?.Category == null || DetalhamentoId.Valor(tipo.Category.Id) != (long)categoria)
+                if (tipo?.Category == null || ElementIdCompat.Valor(tipo.Category.Id) != (long)categoria)
                     return "Tipo selecionado incompatível com o hospedeiro.";
                 if (vista.AreAnnotationCategoriesHidden || vista.GetCategoryHidden(tipo.Category.Id))
                     return "Categoria de anotação desativada em Visibilidade/Gráficos.";

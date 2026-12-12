@@ -57,7 +57,7 @@ namespace TrichesDoc.Revit.Documentacao
                 throw new DetalhamentoIndisponivelException("O texto do tipo selecionado não corresponde ao formato solicitado.");
 
             CaixaPapel nativa = MedirCorpo(doc, vista, frame, tag, referencia);
-            var amostra = amostras.Where(item => item.TipoId == DetalhamentoId.Valor(tipo.Id)
+            var amostra = amostras.Where(item => item.TipoId == ElementIdCompat.Valor(tipo.Id)
                     && item.Texto == texto && CaixasEquivalentes(item.Nativa, nativa))
                 .OrderByDescending(item => item.HostId == alvo.Id).FirstOrDefault();
             CaixaPapel contorno = amostra?.Tinta ?? nativa;
@@ -150,7 +150,7 @@ namespace TrichesDoc.Revit.Documentacao
                     }
                     if (tag.IsOrphaned || !DetalhamentoFrame.OwnerIds(vista).Contains(tag.OwnerViewId) ||
                         tag.GetTypeId() != tipo.Id || tag.TagText != texto || !Visivel(vista, tag) ||
-                        !tag.GetTaggedLocalElementIds().Select(DetalhamentoId.Valor).SequenceEqual(new[] { alvo.Id }))
+                        !tag.GetTaggedLocalElementIds().Select(ElementIdCompat.Valor).SequenceEqual(new[] { alvo.Id }))
                         throw new DetalhamentoIndisponivelException("Associação ou visibilidade nativa do identificador não confirmada.");
 
                     return new EtiquetaPosicionada
@@ -190,7 +190,7 @@ namespace TrichesDoc.Revit.Documentacao
             var cotovelo = cabeca - new PontoPapel(0.25, 0);
             string texto = tag.TagText;
             var tipo = tag.GetTypeId();
-            var hosts = new HashSet<long>(tag.GetTaggedLocalElementIds().Select(DetalhamentoId.Valor));
+            var hosts = new HashSet<long>(tag.GetTaggedLocalElementIds().Select(ElementIdCompat.Valor));
             tag.HasLeader = true;
             if (!tag.CanLeaderEndConditionBeAssigned(LeaderEndCondition.Free))
                 throw new DetalhamentoIndisponivelException("O tipo não permite medir o corpo com líder retraído.");
@@ -210,7 +210,7 @@ namespace TrichesDoc.Revit.Documentacao
             tag.HasLeader = false;
             doc.Regenerate();
             if (!tag.IsValidObject || tag.HasLeader || Distancia(frame.Paper(tag.TagHeadPosition), cabeca) > 0.001 ||
-                tag.TagText != texto || tag.GetTypeId() != tipo || !hosts.SetEquals(tag.GetTaggedLocalElementIds().Select(DetalhamentoId.Valor)))
+                tag.TagText != texto || tag.GetTypeId() != tipo || !hosts.SetEquals(tag.GetTaggedLocalElementIds().Select(ElementIdCompat.Valor)))
                 throw new DetalhamentoIndisponivelException("O Revit não restaurou o identificador medido.");
             return caixa;
         }

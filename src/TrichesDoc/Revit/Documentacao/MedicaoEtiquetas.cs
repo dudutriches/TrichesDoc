@@ -41,7 +41,7 @@ namespace TrichesDoc.Revit.Documentacao
         {
             var pedidos = Pedidos(doc, vista, coleta.Alvos, tipos);
             var lote = new LoteMedicaoEtiquetas((doc.GetHashCode(), vista.UniqueId, vista.Scale),
-                pedidos.Select(p => (DetalhamentoId.Valor(p.Host), DetalhamentoId.Valor(p.Tipo))).ToArray(), ultimaPrevia);
+                pedidos.Select(p => (ElementIdCompat.Valor(p.Host), ElementIdCompat.Valor(p.Tipo))).ToArray(), ultimaPrevia);
             if (lote.Pendentes.Count == 0) return lote;
             var abertos = app.Application.Documents.Cast<Document>().ToArray();
             var copia = app.Application.NewProjectDocument(UnitSystem.Metric);
@@ -77,7 +77,7 @@ namespace TrichesDoc.Revit.Documentacao
                     catch (RegenerationFailedException) { throw; }
                     catch (Exception ex)
                     {
-                        Log.Erro($"Detalhamento · falha ao copiar hospedeiro para medição · host={DetalhamentoId.Valor(hostId)}", ex);
+                        Log.Erro($"Detalhamento · falha ao copiar hospedeiro para medição · host={ElementIdCompat.Valor(hostId)}", ex);
                     }
                 }
                 foreach (int i in lote.Pendentes)
@@ -97,8 +97,8 @@ namespace TrichesDoc.Revit.Documentacao
                         catch (RegenerationFailedException) { throw; }
                         catch (Exception ex)
                         {
-                            Log.Erro($"Detalhamento · falha ao medir etiqueta · host={DetalhamentoId.Valor(pedido.Host)} " +
-                                $"tipo={DetalhamentoId.Valor(pedido.Tipo)}", ex);
+                            Log.Erro($"Detalhamento · falha ao medir etiqueta · host={ElementIdCompat.Valor(pedido.Host)} " +
+                                $"tipo={ElementIdCompat.Valor(pedido.Tipo)}", ex);
                         }
                         finally
                         {
@@ -153,7 +153,7 @@ namespace TrichesDoc.Revit.Documentacao
                     if (chave == null || !tipos.TryGetValue(chave, out var tipo)) continue;
                     try { tipo = TiposDetalhamentoPadrao.Resolver(doc, alvo, tipo, tiposResolvidos); }
                     catch (DetalhamentoIndisponivelException) { continue; }
-                    var formato = (DetalhamentoId.Valor(tipo), DetalhamentoId.Valor(host.GetTypeId()),
+                    var formato = (ElementIdCompat.Valor(tipo), ElementIdCompat.Valor(host.GetTypeId()),
                         alvo.Sistema, angulo, diametro);
                     if (formatos.Add(formato)) pedidos.Add((host.Id, tipo));
                 }
@@ -166,7 +166,7 @@ namespace TrichesDoc.Revit.Documentacao
                 using (var coletor = new FilteredElementCollector(doc).OfClass(typeof(IndependentTag)).OwnedByView(vistaId))
                     existentes.AddRange(coletor.Cast<IndependentTag>());
             }
-            foreach (var tag in existentes.OrderBy(item => !item.HasLeader).ThenBy(item => DetalhamentoId.Valor(item.Id)).Take(48))
+            foreach (var tag in existentes.OrderBy(item => !item.HasLeader).ThenBy(item => ElementIdCompat.Valor(item.Id)).Take(48))
             {
                 var ids = tag.GetTaggedLocalElementIds();
                 if (ids.Count != 1 || !(doc.GetElement(ids.Single()) is MEPCurve)) continue;
@@ -231,8 +231,8 @@ namespace TrichesDoc.Revit.Documentacao
             }
             string arquivo = Directory.EnumerateFiles(pasta, "*.png").Single();
             var tinta = LerContorno(arquivo, dados.Marcas, dados.Cabeca);
-            return tinta.HasValue ? new MedidaTintaDetalhamento(DetalhamentoId.Valor(hostId),
-                DetalhamentoId.Valor(tipoId), dados.Texto, dados.Nativa, tinta.Value) : null;
+            return tinta.HasValue ? new MedidaTintaDetalhamento(ElementIdCompat.Valor(hostId),
+                ElementIdCompat.Valor(tipoId), dados.Texto, dados.Nativa, tinta.Value) : null;
         }
 
         private static T EmTransacao<T>(Document doc, string nome, Func<T> executar)
