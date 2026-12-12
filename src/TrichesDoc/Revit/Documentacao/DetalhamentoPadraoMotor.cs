@@ -47,8 +47,11 @@ namespace TrichesDoc.Revit.Documentacao
 
             var resultado = new ResultadoDetalhamentoPadrao();
             var frame = new DetalhamentoFrame(vista);
-            var alvosRaster = coleta.Alvos.Select(alvo =>
-                new AlvoRasterDetalhamento(alvo.Inicio, alvo.Fim, alvo.Papel == PapeisAlvo.Trecho)).ToArray();
+            var alvosRaster = coleta.Alvos
+                .Where(alvo => (alvo.ChaveGrupo != null && opcoes.Tipos.ContainsKey(alvo.ChaveGrupo)) ||
+                               (alvo.ChaveGrupoDescricao != null && opcoes.Tipos.ContainsKey(alvo.ChaveGrupoDescricao)))
+                .Select(alvo => new AlvoRasterDetalhamento(alvo.Inicio, alvo.Fim, alvo.Papel == PapeisAlvo.Trecho))
+                .ToArray();
             var obstaculos = DetalhamentoObstaculos.Collect(doc, vista, frame, alvosRaster, raster, medidas);
             resultado.RasterCalibrado = obstaculos.HasRaster;
             resultado.Avisos.AddRange(obstaculos.Notes.OrderBy(nota => nota));

@@ -26,10 +26,10 @@ namespace TrichesDoc.Core.Documentacao
     internal sealed class LoteMedicaoEtiquetas
     {
         internal const int Limite = 16;
-        private readonly (int Documento, string Vista, int Escala) contexto;
+        private readonly (Guid Documento, string Vista, int Escala) contexto;
         private readonly MedidaTintaDetalhamento[] medidas;
 
-        internal LoteMedicaoEtiquetas((int Documento, string Vista, int Escala) contexto,
+        internal LoteMedicaoEtiquetas((Guid Documento, string Vista, int Escala) contexto,
             IReadOnlyList<(long Host, long Tipo)> pedidos, LoteMedicaoEtiquetas anterior)
         {
             this.contexto = contexto;
@@ -47,7 +47,7 @@ namespace TrichesDoc.Core.Documentacao
             Pendentes = pendentes;
         }
 
-        internal int Documento => contexto.Documento;
+        internal Guid Documento => contexto.Documento;
         internal int Total { get; }
         internal int ForaDoLimite => Total - medidas.Length;
         internal int Reutilizadas => medidas.Length - Pendentes.Count;

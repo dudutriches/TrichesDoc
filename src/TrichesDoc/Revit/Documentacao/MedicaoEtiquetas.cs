@@ -19,29 +19,57 @@ namespace TrichesDoc.Revit.Documentacao
         private const double MargemMarcas = 1.5;
         private const double ToleranciaPixel = 0.25;
         private static LoteMedicaoEtiquetas ultimaPrevia;
+        private static WeakReference<Document> documentoUltimaPrevia;
 
-        // No Revit, o código do documento identifica a abertura atual. VersionGuid não muda a cada
-        // transação. Por isso descartamos o lote em toda edição, inclusive desfazer e refazer.
+        private static bool MesmoDocumento(Document doc)
+        {
+            if (ultimaPrevia == null || doc == null) return false;
+            if (documentoUltimaPrevia == null || !documentoUltimaPrevia.TryGetTarget(out var anterior) || !anterior.IsValidObject)
+            {
+                ultimaPrevia = null;
+                documentoUltimaPrevia = null;
+                return false;
+            }
+            return anterior.Equals(doc);
+        }
+
+        // No Revit, VersionGuid não muda a cada transação. Por isso comparamos o documento aberto
+        // via WeakReference + Equals e descartamos o lote em toda edição, inclusive desfazer e refazer.
         internal static void AoAlterar(object sender, DocumentChangedEventArgs args)
         {
-            if (ultimaPrevia != null && ultimaPrevia.Documento == args.GetDocument().GetHashCode())
+            var alterado = args?.GetDocument();
+            if (ultimaPrevia != null && (alterado == null || MesmoDocumento(alterado)))
+            {
                 ultimaPrevia = null;
+                documentoUltimaPrevia = null;
+            }
         }
 
         internal static void AoFechar(object sender, DocumentClosingEventArgs args)
         {
-            if (ultimaPrevia != null && ultimaPrevia.Documento == args.Document.GetHashCode())
+            var fechando = args?.Document;
+            if (ultimaPrevia != null && (fechando == null || MesmoDocumento(fechando)))
+            {
                 ultimaPrevia = null;
+                documentoUltimaPrevia = null;
+            }
         }
 
-        internal static void GuardarAposReversao(LoteMedicaoEtiquetas lote) => ultimaPrevia = lote;
+        internal static void GuardarAposReversao(Document doc, LoteMedicaoEtiquetas lote)
+        {
+            ultimaPrevia = lote;
+            documentoUltimaPrevia = doc == null ? null : new WeakReference<Document>(doc);
+        }
 
         internal static LoteMedicaoEtiquetas Medir(UIApplication app, Document doc, ViewPlan vista,
             ColetaDetalhamento coleta, IReadOnlyDictionary<string, ElementId> tipos)
         {
             var pedidos = Pedidos(doc, vista, coleta.Alvos, tipos);
-            var lote = new LoteMedicaoEtiquetas((doc.GetHashCode(), vista.UniqueId, vista.Scale),
-                pedidos.Select(p => (ElementIdCompat.Valor(p.Host), ElementIdCompat.Valor(p.Tipo))).ToArray(), ultimaPrevia);
+            bool mesmo = MesmoDocumento(doc);
+            var docId = mesmo ? ultimaPrevia.Documento : Guid.NewGuid();
+            var lote = new LoteMedicaoEtiquetas((docId, vista.UniqueId, vista.Scale),
+                pedidos.Select(p => (ElementIdCompat.Valor(p.Host), ElementIdCompat.Valor(p.Tipo))).ToArray(),
+                mesmo ? ultimaPrevia : null);
             if (lote.Pendentes.Count == 0) return lote;
             var abertos = app.Application.Documents.Cast<Document>().ToArray();
             var copia = app.Application.NewProjectDocument(UnitSystem.Metric);

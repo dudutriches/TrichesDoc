@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using TrichesDoc.Core.Documentacao;
 using Xunit;
@@ -6,7 +7,9 @@ namespace TrichesDoc.Core.Tests
 {
     public class LoteMedicaoEtiquetasTests
     {
-        private static readonly (int Documento, string Vista, int Escala) Contexto = (1, "planta", 50);
+        private static readonly Guid DocA = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        private static readonly Guid DocB = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        private static readonly (Guid Documento, string Vista, int Escala) Contexto = (DocA, "planta", 50);
 
         [Fact]
         public void SeparaAmostrasSemContornoDosPedidosAlemDoLimite()
@@ -54,15 +57,15 @@ namespace TrichesDoc.Core.Tests
         }
 
         [Theory]
-        [InlineData(2, "planta", 50)]
-        [InlineData(1, "outra", 50)]
-        [InlineData(1, "planta", 100)]
-        public void IsolaDocumentoVistaEEscala(int documento, string vista, int escala)
+        [InlineData(true, "planta", 50)]
+        [InlineData(false, "outra", 50)]
+        [InlineData(false, "planta", 100)]
+        public void IsolaDocumentoVistaEEscala(bool outroDocumento, string vista, int escala)
         {
             var pedidos = new[] { (1L, 2L) };
             var anterior = new LoteMedicaoEtiquetas(Contexto, pedidos, null);
             anterior.Registrar(0, Medida(1, 2));
-            var lote = new LoteMedicaoEtiquetas((documento, vista, escala), pedidos, anterior);
+            var lote = new LoteMedicaoEtiquetas((outroDocumento ? DocB : DocA, vista, escala), pedidos, anterior);
             Assert.Equal(0, lote.Reutilizadas);
             Assert.Single(lote.Pendentes);
             Assert.Empty(lote.Obtidas);
