@@ -2,9 +2,7 @@
 
 O plugin e os instaladores mantêm a versão interna **1.0.0**. A tag do GitHub identifica o conteúdo de cada distribuição para Revit 2023.
 
-## Em desenvolvimento
-
-Ainda sem instalador publicado.
+## [Prévia do PR #15](https://github.com/dudutriches/TrichesDoc/releases/tag/previa-pr-15)
 
 - **Ajuda contextual** — Os ícones de informação da Plotter e do Detalhamento explicam as opções ao lado de cada campo. Com uma dica aberta, **Esc** fecha só a dica.
 - **DWG** — A Plotter tenta novamente a incorporação das imagens em uma nova sessão quando perde a comunicação com o AutoCAD.
