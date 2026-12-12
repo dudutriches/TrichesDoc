@@ -38,6 +38,7 @@ namespace TrichesDoc.Plotagem
         public FormatoPlotagem Formato { get; }
         public string Nome { get; }
         public IList<ItemPlotagem> Itens { get; }
+        internal bool DwgRecuperado { get; set; }
     }
 
     internal sealed class PedidoPlotagem

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
@@ -40,7 +41,7 @@ namespace TrichesDoc.Cad
                         return converter(entrada, saida, raiz);
                     });
                     // O produtor só pode enviar outro pedido depois de ler o recibo.
-                    bool encerrar = reiniciar();
+                    bool encerrar = reiniciar() || linhas.First() == "SESSAO_PERDIDA";
                     if (encerrar) File.WriteAllText(Path.Combine(pasta, "reiniciar"), "");
                     Publicar(prefixo + ".recibo", linhas);
                     if (encerrar) return;
@@ -91,6 +92,12 @@ namespace TrichesDoc.Cad
                 var linhas = new List<string> { "OK" };
                 linhas.AddRange(converter());
                 return linhas;
+            }
+            // O recibo identifica a perda de comunicação sem depender do idioma do Windows.
+            catch (COMException ex) when (ex.HResult == unchecked((int)0x800706BA) || // RPC_S_SERVER_UNAVAILABLE
+                                          ex.HResult == unchecked((int)0x80010108))   // RPC_E_DISCONNECTED
+            {
+                return new[] { "SESSAO_PERDIDA", ex.Message, ex.ToString() };
             }
             catch (Exception ex) { return new[] { "ERRO", ex.Message, ex.ToString() }; }
         }

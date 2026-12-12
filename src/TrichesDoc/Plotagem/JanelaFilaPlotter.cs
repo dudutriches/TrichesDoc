@@ -46,7 +46,9 @@ namespace TrichesDoc.Plotagem
                 {
                     switch (Estado)
                     {
-                        case EstadoSaida.Concluído: return Aviso == null ? "Concluído" : "Com aviso";
+                        case EstadoSaida.Concluído:
+                            if (Saida.DwgRecuperado) return "Recuperado";
+                            return Aviso == null ? "Concluído" : "Com aviso";
                         case EstadoSaida.Falhou: return "Falhou";
                         case EstadoSaida.Interrompido: return "Interrompido";
                         case EstadoSaida.Exportando: return "Exportando";

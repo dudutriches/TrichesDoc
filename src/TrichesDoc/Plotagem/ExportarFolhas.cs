@@ -160,6 +160,7 @@ namespace TrichesDoc.Plotagem
                         });
                         break;
                     case FormatoPlotagem.Dwg:
+                        saida.DwgRecuperado = false;
                         arquivo = ArquivosPlotagem.Exportar(pedido.Pasta, nome, ".dwg", pasta =>
                         {
                             using (var opcoes = string.IsNullOrEmpty(pedido.ConfiguracaoDwg)
@@ -168,7 +169,7 @@ namespace TrichesDoc.Plotagem
                                 if (opcoes == null) throw new InvalidOperationException("Configuração DWG indisponível.");
                                 opcoes.MergedViews = pedido.MesclarDwg;
                                 if (!doc.Export(pasta, nome, ids, opcoes)) return false;
-                                if (pedido.Regras.Dwg.IncorporarImagens) cad.Processar(pasta);
+                                if (pedido.Regras.Dwg.IncorporarImagens) saida.DwgRecuperado = cad.Processar(pasta);
                                 return true;
                             }
                         });
