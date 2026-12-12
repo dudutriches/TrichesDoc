@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using Autodesk.Revit.DB;
@@ -135,7 +136,14 @@ namespace TrichesDoc.Janelas
             {
                 var itens = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
                 AdicionarOcorrencias(itens, ignorados, uidoc);
-                linhas.Children.Add(new Expander { Header = $"Ignorados na coleta ({ignorados.Count})", Content = itens });
+                string titulo = $"Ignorados na coleta ({ignorados.Count})";
+                var cabecalho = new StackPanel { Orientation = Orientation.Horizontal };
+                cabecalho.Children.Add(new TextBlock { Text = titulo, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) });
+                cabecalho.Children.Add(AjudaContextual.Botao("Ignorados na coleta",
+                    "Estes itens ficaram fora da geração de tags. Expanda a lista para consultar o motivo e use Localizar quando o elemento tiver um ID."));
+                var expansor = new Expander { Header = cabecalho, Content = itens };
+                AutomationProperties.SetName(expansor, titulo);
+                linhas.Children.Add(expansor);
             }
             painel.Children.Add(new ScrollViewer { Content = linhas, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             Content = painel;

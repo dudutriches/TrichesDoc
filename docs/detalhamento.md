@@ -2,6 +2,8 @@
 
 No Revit 2023, abra uma planta editável e acione **TrichesDoc → Detalhamento → Detalhar Automático**. Escolha **PPCI** ou **Hidrossanitário** para abrir a configuração da disciplina. Ao trocar o escopo ou o que identificar, a lista de tipos é atualizada. Escolha os tipos e clique em **Calcular prévia** para revisar o resultado. O afastamento inicial é de 2 mm do eixo e a folga é de 1 mm no papel.
 
+Use o ícone **ⓘ** para consultar o escopo, as medidas no papel e o limite de tags. Se a coleta ignorar elementos, a prévia também oferece ajuda para consultar os motivos. Com a dica aberta, **Esc** fecha apenas a ajuda e mantém a prévia.
+
 ## PPCI
 
 O comando percorre os conectores dos tubos. Tenta colocar uma descrição com DN por ramal, começando pelos trechos mais longos. Se nenhum trecho comportar a descrição ao longo do tubo, tenta uma posição com chamada nos trechos recusados por esse motivo. Cada trecho com pelo menos 6 mm no papel recebe uma tentativa de DN. Os trechos mais curtos ficam como reserva quando a bitola ainda precisa de identificação.

@@ -68,7 +68,7 @@ namespace TrichesDoc.Plotagem
         }
 
         internal ComboBox Escolha<T>(string titulo, IEnumerable<T> valores, T inicial, Action<T> definir,
-            Func<T, string> rotulo = null)
+            Func<T, string> rotulo = null, Button ajuda = null)
         {
             var combo = new ComboBox { MinWidth = 110, IsTextSearchEnabled = true };
             foreach (var valor in valores)
@@ -83,18 +83,18 @@ namespace TrichesDoc.Plotagem
                 if (e.OriginalSource == combo && combo.SelectedItem is ComboBoxItem selecionado)
                     definir((T)selecionado.Tag);
             };
-            Campo(titulo, combo);
+            Campo(titulo, combo, ajuda: ajuda);
             return combo;
         }
 
-        internal CheckBox Opcao(string titulo, bool inicial, Action<bool> definir)
+        internal CheckBox Opcao(string titulo, bool inicial, Action<bool> definir, Button ajuda = null)
         {
             var check = new CheckBox { Content = new TextBlock { Text = titulo, TextWrapping = TextWrapping.Wrap }, IsChecked = inicial,
                 Margin = new Thickness(0, 3, 0, 4), MinHeight = 26 };
             AutomationProperties.SetName(check, titulo);
             check.Checked += (s, e) => definir(true);
             check.Unchecked += (s, e) => definir(false);
-            Painel.Children.Add(check);
+            Painel.Children.Add(ComAjuda(check, ajuda));
             return check;
         }
 
@@ -152,14 +152,25 @@ namespace TrichesDoc.Plotagem
             return campo;
         }
 
-        private void Campo(string titulo, FrameworkElement controle, FrameworkElement foco = null)
+        private static FrameworkElement ComAjuda(FrameworkElement campo, Button ajuda)
+        {
+            if (ajuda == null) return campo;
+            var linha = new DockPanel { HorizontalAlignment = HorizontalAlignment.Left };
+            ajuda.Margin = new Thickness(3, 0, 4, 0);
+            DockPanel.SetDock(ajuda, Dock.Right);
+            linha.Children.Add(ajuda);
+            linha.Children.Add(campo);
+            return linha;
+        }
+
+        private void Campo(string titulo, FrameworkElement controle, FrameworkElement foco = null, Button ajuda = null)
         {
             var grid = new Grid { Margin = new Thickness(0, 3, 0, 4) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.2, GridUnitType.Star) });
             var label = new Label { Target = foco ?? controle, Content = new TextBlock { Text = titulo, TextWrapping = TextWrapping.Wrap },
-                VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(0, 0, 12, 0) };
-            grid.Children.Add(label);
+                VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(0, 0, ajuda == null ? 12 : 0, 0) };
+            grid.Children.Add(ComAjuda(label, ajuda));
             Grid.SetColumn(controle, 1);
             grid.Children.Add(controle);
             AutomationProperties.SetName(foco ?? controle, titulo);

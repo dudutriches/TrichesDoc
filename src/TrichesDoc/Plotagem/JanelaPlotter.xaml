@@ -663,11 +663,20 @@
                             </CheckBox>
                         </UniformGrid>
                         <WrapPanel>
-                            <CheckBox x:Name="Combinar" Content="PDF combinado" Margin="0,0,16,6"/>
-                            <CheckBox x:Name="AmbosPdf" Content="Gerar também os individuais" Margin="0,0,16,6"/>
-                            <CheckBox x:Name="Mesclar" Content="Mesclar vistas no DWG" IsChecked="True" Margin="0,0,0,6"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,12,6">
+                                <CheckBox x:Name="Combinar" Content="PDF combinado" VerticalAlignment="Center"/>
+                                <Button x:Name="AjudaPdf" Margin="3,0,0,0"/>
+                            </StackPanel>
+                            <CheckBox x:Name="AmbosPdf" Content="Gerar também os individuais" VerticalAlignment="Center" Margin="0,0,14,6"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <CheckBox x:Name="Mesclar" Content="Mesclar vistas no DWG" IsChecked="True" VerticalAlignment="Center"/>
+                                <Button x:Name="AjudaMesclar" Margin="3,0,0,0"/>
+                            </StackPanel>
                         </WrapPanel>
-                        <Label x:Name="RotuloConfiguracao" Content="Configuração DWG" Target="{Binding ElementName=Configuracao}" Margin="0,9,0,0"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,3">
+                            <Label x:Name="RotuloConfiguracao" Content="Configuração DWG" Target="{Binding ElementName=Configuracao}" Padding="0" VerticalAlignment="Center"/>
+                            <Button x:Name="AjudaDwg" Margin="3,0,0,0"/>
+                        </StackPanel>
                         <ComboBox x:Name="Configuracao" AutomationProperties.Name="Configuração DWG" Width="350" HorizontalAlignment="Left"/>
                     </StackPanel>
                 </ScrollViewer>
@@ -690,7 +699,10 @@
                 </TabItem.Style>
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-                    <TextBlock Text="Conteúdo do modelo" Style="{StaticResource TituloPagina}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,13">
+                        <TextBlock Text="Conteúdo do modelo" Style="{StaticResource TituloPagina}" Margin="0"/>
+                        <Button x:Name="AjudaFormatos" Margin="6,0,0,0"/>
+                    </StackPanel>
                     <Grid Grid.Row="1" Margin="0,0,0,8">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="155"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -707,7 +719,8 @@
                         </StackPanel>
                         <Button Grid.Column="2" x:Name="TiposVisiveis" Content="Filtrar tipos…" VerticalAlignment="Bottom"/>
                         <DockPanel Grid.Row="1" Grid.ColumnSpan="3" LastChildFill="False" Margin="0,6,0,0">
-                            <CheckBox x:Name="IfcGlobal" Content="IFC do projeto" VerticalAlignment="Center" ToolTip="Exportar todo o modelo em um IFC"/>
+                            <CheckBox x:Name="IfcGlobal" Content="IFC do projeto" VerticalAlignment="Center"/>
+                            <Button x:Name="AjudaIfc" Margin="3,0,0,0"/>
                             <Button DockPanel.Dock="Right" x:Name="Desmarcar" Content="Desmarcar visíveis" Margin="7,0,0,0" Padding="9,3" MinHeight="29"/>
                             <Button DockPanel.Dock="Right" x:Name="Marcar" AutomationProperties.AutomationId="Marcar" Content="Marcar visíveis" Padding="9,3" MinHeight="29"/>
                         </DockPanel>
@@ -765,14 +778,18 @@
                                   VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <DockPanel Margin="0,0,0,8">
-                            <Label Content="Perfil de nomenclatura" Target="{Binding ElementName=PerfilAtivo}" Padding="0" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Label Content="Perfil de nomenclatura" Target="{Binding ElementName=PerfilAtivo}" Padding="0" VerticalAlignment="Center"/>
+                            <Button x:Name="AjudaPerfil" Margin="3,0,8,0"/>
                             <Button DockPanel.Dock="Right" x:Name="RestaurarNome" Content="Restaurar nome" Margin="10,0,0,0" ToolTip="Restaurar o nome da linha selecionada"/>
                             <ComboBox x:Name="PerfilAtivo" AutomationProperties.Name="Perfil de nomenclatura"/>
                         </DockPanel>
-                        <Label Content="Padrão de nome das pranchas" Target="{Binding ElementName=PadraoPranchas}" Padding="0" Margin="0,0,0,4"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                            <Label Content="Padrão de nome das pranchas" Target="{Binding ElementName=PadraoPranchas}" Padding="0" VerticalAlignment="Center"/>
+                            <Button x:Name="AjudaPadrao" Margin="3,0,0,0"/>
+                        </StackPanel>
                         <TextBox x:Name="PadraoPranchas" AutomationProperties.AutomationId="PadraoPranchas"
                                  AutomationProperties.Name="Padrão de nome das pranchas"/>
-                        <TextBlock Text="Use {Número} e {Nome}, por exemplo POS-{Número} - {Nome}."
+                        <TextBlock Text="Use {Número} e {Nome} sem a extensão do arquivo."
                                    FontSize="12" Foreground="{DynamicResource TextoSecundario}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                         <TextBlock x:Name="ErroPadraoPranchas" AutomationProperties.LiveSetting="Polite"
                                    FontWeight="SemiBold" Foreground="{DynamicResource Erro}" Margin="0,3,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
@@ -838,7 +855,10 @@
                     </DockPanel>
                     <Grid Grid.Row="2" Margin="0,8,0,6">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBlock x:Name="TituloFila" Text="Ordem dos itens" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Texto}" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="TituloFila" Text="Ordem dos itens" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Texto}" VerticalAlignment="Center"/>
+                            <Button x:Name="AjudaOrdem" Margin="3,0,0,0" Visibility="{Binding Visibility, ElementName=AcoesOrdem}"/>
+                        </StackPanel>
                         <Button x:Name="VerArquivos" Grid.Column="1" HorizontalAlignment="Left" Content="Ver arquivos"
                                 AutomationProperties.AutomationId="VerArquivos" Margin="12,0,0,0" Padding="10,5"/>
                         <StackPanel Grid.Column="2" x:Name="AcoesOrdem" Orientation="Horizontal">

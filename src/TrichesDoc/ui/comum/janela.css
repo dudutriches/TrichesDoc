@@ -19,6 +19,36 @@ body {
 .conteudo { flex: 1; min-height: 0; padding: 4px 18px 6px; overflow-y: auto; }
 .selecao { max-width: 100%; }
 
+.rotulo-ajuda { display: flex; align-items: center; gap: 3px; }
+.botao-ajuda {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-block: -3px;
+  padding: 0;
+}
+.botao-ajuda:hover, .botao-ajuda[aria-expanded="true"] {
+  color: var(--azul);
+  background: var(--azul-suave);
+}
+#painel-ajuda {
+  position: fixed;
+  z-index: 45;
+  width: min(316px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 12px 14px;
+  border: 1px solid var(--borda-controle);
+  border-radius: 8px;
+  box-shadow: var(--sombra);
+  background: var(--cartao);
+  color: var(--texto);
+  user-select: text;
+}
+#ajuda-titulo { font-size: 14px; font-weight: 600; }
+#ajuda-texto { margin: 4px 0 0; line-height: 1.45; }
+
 .itens { list-style: none; margin: 0; padding: 0; user-select: text; }
 .itens li { padding: 5px 0; overflow-wrap: anywhere; }
 .itens li + li { border-top: 1px solid var(--borda); }

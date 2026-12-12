@@ -1,6 +1,7 @@
 import { aoReceber, enviar } from '../comum/ponte.mjs';
 import { aviso } from '../comum/componentes.mjs';
 import { icone } from '../comum/icones.mjs';
+import { iniciarAjudas } from '../comum/ajuda.mjs';
 
 const $ = id => document.getElementById(id);
 
@@ -37,6 +38,9 @@ function quantidade(numero, singular, plural) {
 }
 
 export function iniciar() {
+  const fecharAjuda = iniciarAjudas({
+    ignorados: ['Ignorados na coleta', 'Estes itens ficaram fora da geração de tags. Expanda a lista para consultar o motivo e use Localizar quando o elemento tiver um ID.'],
+  });
   const aplicar = $('btn-aplicar');
   const descartar = $('btn-descartar');
   const tema = $('btn-tema');
@@ -48,6 +52,7 @@ export function iniciar() {
 
   function encerrar(cmd) {
     if (encerrando) return;
+    fecharAjuda();
     encerrando = true;
     aplicar.disabled = true;
     descartar.disabled = true;
@@ -62,6 +67,7 @@ export function iniciar() {
   });
 
   aoReceber('carregar', ({ dados }) => {
+    fecharAjuda();
     const { contexto, criadas, pendencias, ignorados, avisos, linhas, linhasIgnoradas = [], preferencias, versao } = dados;
     $('contexto').textContent = contexto ?? '';
     $('contexto').hidden = !contexto;
@@ -78,6 +84,7 @@ export function iniciar() {
     ignoradosPorExibir = linhasIgnoradas;
     blocoIgnorados.open = false;
     blocoIgnorados.hidden = linhasIgnoradas.length === 0;
+    $('ajuda-ignorados').hidden = blocoIgnorados.hidden;
     $('titulo-ignorados').textContent = `Ignorados na coleta (${linhasIgnoradas.length})`;
     $('linhas-ignoradas').replaceChildren();
     $('avisos').replaceChildren(...avisos.map(texto => aviso({ tipo: 'atencao', texto })));
@@ -123,7 +130,10 @@ export function iniciar() {
     enviar('tema', { escuro: !escuro });
   });
   document.addEventListener('keydown', evento => {
-    if (evento.key === 'Escape') { evento.preventDefault(); fechar(); }
+    if (evento.key === 'Escape') {
+      evento.preventDefault();
+      if (!evento.repeat && !fecharAjuda(true)) fechar();
+    }
   }, true);
   enviar('pronto');
 }

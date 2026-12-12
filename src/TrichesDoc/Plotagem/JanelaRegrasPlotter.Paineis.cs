@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Windows.Controls;
 using Autodesk.Revit.DB;
 using Newtonsoft.Json;
 using TrichesDoc.Core.Plotagem;
@@ -37,7 +38,8 @@ namespace TrichesDoc.Plotagem
             escala.SelectionChanged += (s,e) => zoom.IsEnabled = !pdf.AjustarAPagina;
 
             form.Titulo("Gráficos e qualidade");
-            var padrao = form.Opcao("Usar os padrões gráficos do Revit", pdf.UsarGraficosDoRevit, valor => pdf.UsarGraficosDoRevit = valor);
+            var padrao = form.Opcao("Usar os padrões gráficos do Revit", pdf.UsarGraficosDoRevit,
+                valor => pdf.UsarGraficosDoRevit = valor, AjudaPlotter.Processamento());
             var graficos = form.Grupo();
             graficos.Painel.IsEnabled = !pdf.UsarGraficosDoRevit;
             padrao.Checked += (s,e) => graficos.Painel.IsEnabled = false;
@@ -66,9 +68,11 @@ namespace TrichesDoc.Plotagem
             var inicial = opcoes.FirstOrDefault(o => o.CoresDaVista == dwg.CoresDaVista &&
                 string.Equals(o.Preset, dwg.Selecao.Preset, StringComparison.OrdinalIgnoreCase));
             form.Titulo("Exportação DWG");
-            form.Escolha("Configuração DWG", opcoes, inicial, valor => dwg.Selecao = valor);
-            form.Opcao("Mesclar vistas e vínculos no DWG",dwg.MesclarVistas,valor => dwg.MesclarVistas = valor);
-            form.Opcao("Incorporar imagens de pranchas e selos (AutoCAD 2023)",dwg.IncorporarImagens,valor => dwg.IncorporarImagens = valor);
+            form.Escolha("Configuração DWG", opcoes, inicial, valor => dwg.Selecao = valor, ajuda: AjudaPlotter.Dwg(new Button()));
+            form.Opcao("Mesclar vistas e vínculos no DWG",dwg.MesclarVistas,valor => dwg.MesclarVistas = valor,
+                AjudaPlotter.Mesclar(new Button()));
+            form.Opcao("Incorporar imagens de pranchas e selos (AutoCAD 2023)",dwg.IncorporarImagens,valor => dwg.IncorporarImagens = valor,
+                AjudaPlotter.Incorporar());
         }
 
         private void PainelImagem(FormularioRegras form)

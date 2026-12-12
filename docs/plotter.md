@@ -2,6 +2,8 @@
 
 Na versão ampliada da janela, **Configurações** fica no cabeçalho ao lado do tema. **Salvar** grava as regras e os perfis do usuário para os próximos projetos. As opções da sessão ficam disponíveis nas quatro etapas até fechar a janela.
 
+Clique no ícone **ⓘ** ao lado de uma opção para ver como ela afeta o lote. Você também pode chegar ao ícone com **Tab** e abrir a ajuda com **Enter** ou **Espaço**. Com a ajuda aberta, **Esc** fecha só a dica e mantém suas escolhas.
+
 ## Regras de exportação
 
 | Formato | Regras disponíveis |
