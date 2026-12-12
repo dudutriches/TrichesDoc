@@ -24,4 +24,8 @@ Sem recorte ativo, os obstáculos são procurados até 200 mm no papel em volta 
 
 ## Tempos de processamento
 
+O TrichesDoc mede até 16 amostras de tinta por prévia. Ao descartar uma prévia e ajustar a folga ou o afastamento na mesma planta e escala, o comando reaproveita as medidas válidas do mesmo tipo de etiqueta e hospedeiro. Se todas estiverem disponíveis, a medição dispensa a criação do projeto temporário. Editar ou fechar o projeto invalida as medidas guardadas. O Revit continua conferindo o texto, a caixa e a posição real de cada nova etiqueta.
+
+Na etapa de medição, o log distingue amostras reaproveitadas (`reutilizadas`), amostras sem medição válida (`tinta_indisponível`) e pedidos que excederam o limite da prévia (`fora_do_limite`).
+
 No log diário em `%APPDATA%\TrichesDoc\logs\`, as linhas com o mesmo código de execução registram coleta, medição, captura, processamento do motor, confirmação da transação da prévia e atualização da vista. O total da prévia conta da medição até a atualização da vista. A coleta informa seu tempo acumulado separadamente. Após a decisão, o log registra as tags confirmadas ou descartadas.

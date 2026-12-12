@@ -202,6 +202,60 @@ namespace TrichesDoc.Core.Tests
         }
 
         [Fact]
+        public void Indice_ConsultasAninhadasMantemOrdemSemRepetirCaixasEntreCelulas()
+        {
+            var indice = new IndiceEspacialDetalhamento();
+            indice.AdicionarCaixa(new CaixaPapel(-500, -500, 500, 500), 1);
+            indice.AdicionarCaixa(new CaixaPapel(-30, -10, 20, 35), 2);
+            indice.AdicionarCaixa(new CaixaPapel(-5, -25, 10, 20), 3);
+            indice.AdicionarTrecho(Ponto(10, 0), Ponto(20, 0), 4);
+            var area = new CaixaPapel(-15, -10, 10, 10);
+            var esperadas = new long?[] { 1, 2, 3, 4 };
+            var externas = new List<long?>();
+            foreach (var item in indice.Consultar(area))
+            {
+                externas.Add(item.Chave);
+                Assert.Equal(esperadas, indice.Consultar(area).Select(o => o.Chave));
+            }
+            Assert.Equal(esperadas, externas);
+        }
+
+        [Fact]
+        public void Indice_ConfereConsultasComVarreduraIncluindoBordasECoordenadasNegativas()
+        {
+            var indice = new IndiceEspacialDetalhamento(2.5);
+            var gerador = new Random(871);
+            CaixaPapel Gerar(int max)
+            {
+                int x = gerador.Next(-50, 50), y = gerador.Next(-50, 50);
+                return new CaixaPapel(x, y, x + gerador.Next(max), y + gerador.Next(max));
+            }
+            var caixas = Enumerable.Range(0, 200).Select(_ => Gerar(55)).ToList();
+            for (int i = 0; i < caixas.Count; i++) indice.AdicionarCaixa(caixas[i], i);
+            for (int i = 0; i < 100; i++)
+            {
+                var area = Gerar(80);
+                var esperado = Enumerable.Range(0, caixas.Count).Where(j => caixas[j].Sobrepoe(area));
+                Assert.Equal(esperado, indice.Consultar(area).Select(o => (int)o.Chave.Value).OrderBy(j => j));
+            }
+        }
+
+        [Fact]
+        public void Busca_RevalidaSeFiltroDeImagemAdicionarObstaculo()
+        {
+            var indice = new IndiceEspacialDetalhamento();
+            var candidatas = new[] { new PosicaoCandidata(Ponto(0, 0)), new PosicaoCandidata(Ponto(10, 0)) };
+            var posicao = PosicionamentoDetalhamento.EscolherPosicao(candidatas, Contorno, indice,
+                indiceChamadas: new IndiceEspacialDetalhamento(), aceitar: (caixa, chamada) =>
+                {
+                    if (caixa.MinX > 0) return true;
+                    indice.AdicionarCaixa(new CaixaPapel(9, -1, 11, 1));
+                    return false;
+                });
+            Assert.Null(posicao);
+        }
+
+        [Fact]
         public void Indice_ObstaculoComExtensaoGrandeApareceEmConsultaLocal()
         {
             var indice = new IndiceEspacialDetalhamento();

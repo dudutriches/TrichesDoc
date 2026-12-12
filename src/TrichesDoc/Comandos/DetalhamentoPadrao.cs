@@ -5,6 +5,7 @@ using System.Windows.Input;
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using TrichesDoc.Core.Documentacao;
 using TrichesDoc.Core.Infra;
 using TrichesDoc.Janelas;
 using TrichesDoc.Revit.Documentacao;
@@ -51,7 +52,7 @@ namespace TrichesDoc.Comandos
                 if (!doc.Equals(app.ActiveUIDocument?.Document) || uidoc.ActiveGraphicalView?.Id != vista.Id)
                     throw new InvalidOperationException("A planta ativa mudou durante a configuração.");
 
-                int semMedida;
+                LoteMedicaoEtiquetas lote;
                 System.Collections.Generic.IReadOnlyList<MedidaTintaDetalhamento> medidas;
                 DetalhamentoRaster raster;
                 var relogioPrevia = Stopwatch.StartNew();
@@ -61,10 +62,12 @@ namespace TrichesDoc.Comandos
                 {
                     Mouse.OverrideCursor = Cursors.Wait;
                     relogio.Start();
-                    medidas = MedicaoEtiquetas.Medir(app, doc, vista, configuracao.Coleta, configuracao.Opcoes.Tipos, out semMedida);
+                    lote = MedicaoEtiquetas.Medir(app, doc, vista, configuracao.Coleta, configuracao.Opcoes.Tipos);
+                    medidas = lote.Obtidas;
                     relogio.Stop();
-                    Registrar($"medição · tempo_ms={relogio.ElapsedMilliseconds} pedidos={medidas.Count + semMedida} " +
-                        $"tinta_obtida={medidas.Count} tinta_indisponível={semMedida}");
+                    Registrar($"medição · tempo_ms={relogio.ElapsedMilliseconds} pedidos={lote.Total} " +
+                        $"tinta_obtida={medidas.Count} tinta_indisponível={lote.Indisponiveis} " +
+                        $"reutilizadas={lote.Reutilizadas} fora_do_limite={lote.ForaDoLimite}");
                     relogio.Restart();
                     raster = DetalhamentoRaster.Capture(uidoc, vista);
                     relogio.Stop();
@@ -93,7 +96,10 @@ namespace TrichesDoc.Comandos
                                 throw new InvalidOperationException("O Revit não confirmou a transação da prévia.");
                             relogio.Stop();
                         }
-                        if (semMedida > 0) resultado.Avisos.Add(semMedida + " amostras de tinta ficaram indisponíveis nesta execução.");
+                        if (lote.Indisponiveis > 0)
+                            resultado.Avisos.Add($"Amostras de tinta indisponíveis na medição: {lote.Indisponiveis}.");
+                        if (lote.ForaDoLimite > 0)
+                            resultado.Avisos.Add($"Amostras além do limite de {LoteMedicaoEtiquetas.Limite} por prévia: {lote.ForaDoLimite}.");
                         Registrar($"motor · tempo_ms={tempoMotorMs} commit_ms={relogio.ElapsedMilliseconds - tempoMotorMs} " +
                             $"imagem_calibrada={resultado.RasterCalibrado} " +
                             $"tags={resultado.Criadas.Count} pendências={resultado.Pendencias.Count} avisos={resultado.Avisos.Count}");
@@ -123,7 +129,11 @@ namespace TrichesDoc.Comandos
                                 throw new InvalidOperationException("O Revit não desfez a prévia.");
                         }
                         if (estado == TransactionStatus.RolledBack && tagsDescartadas.HasValue)
+                        {
+                            // O commit da prévia invalida o cache. Só a reversão confirmada restitui o modelo medido.
+                            MedicaoEtiquetas.GuardarAposReversao(lote);
                             Registrar(tagsDescartadas.Value == 0 ? "decisão=sem_tags" : $"decisão=descartada tags={tagsDescartadas.Value}");
+                        }
                     }
                 }
             }

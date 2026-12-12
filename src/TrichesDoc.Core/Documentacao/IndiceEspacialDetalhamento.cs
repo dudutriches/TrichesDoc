@@ -63,11 +63,24 @@ namespace TrichesDoc.Core.Documentacao
                 yield break;
             }
 
-            var candidatos = new HashSet<int>(largos);
-            foreach (var celula in Celulas(limites))
-                if (grade.TryGetValue(celula, out var ocupantes)) candidatos.UnionWith(ocupantes);
-            foreach (int i in candidatos)
+            foreach (int i in largos)
                 if (itens[i].Caixa.Sobrepoe(caixa)) yield return itens[i];
+
+            // Emita cada obstáculo só na primeira célula da interseção das duas caixas.
+            // Assim consultas aninhadas são independentes, sem conjunto de candidatos por consulta.
+            for (long x = limites.Esquerda; x <= limites.Direita; x++)
+            for (long y = limites.Baixo; y <= limites.Alto; y++)
+            {
+                if (!grade.TryGetValue((x, y), out var ocupantes)) continue;
+                foreach (int i in ocupantes)
+                {
+                    var item = itens[i];
+                    if (!item.Caixa.Sobrepoe(caixa)) continue;
+                    if (x != limites.Esquerda && x != Math.Floor(item.Caixa.MinX / tamanhoCelula)) continue;
+                    if (y != limites.Baixo && y != Math.Floor(item.Caixa.MinY / tamanhoCelula)) continue;
+                    yield return item;
+                }
+            }
         }
 
         private bool TentarLimites(CaixaPapel caixa, out (long Esquerda, long Baixo, long Direita, long Alto) limites)

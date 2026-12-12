@@ -4,6 +4,7 @@ using System.Windows.Media.Imaging;
 using Autodesk.Revit.UI;
 using TrichesDoc.Comandos;
 using TrichesDoc.Core.Infra;
+using TrichesDoc.Revit.Documentacao;
 
 namespace TrichesDoc
 {
@@ -32,6 +33,8 @@ namespace TrichesDoc
                     LargeImage = Icone("plotter_32.png"),
                     Image = Icone("plotter_16.png")
                 });
+                application.ControlledApplication.DocumentChanged += MedicaoEtiquetas.AoAlterar;
+                application.ControlledApplication.DocumentClosing += MedicaoEtiquetas.AoFechar;
                 return Result.Succeeded;
             }
             catch (Exception ex)
@@ -49,6 +52,11 @@ namespace TrichesDoc
             return imagem;
         }
 
-        public Result OnShutdown(UIControlledApplication application) => Result.Succeeded;
+        public Result OnShutdown(UIControlledApplication application)
+        {
+            application.ControlledApplication.DocumentChanged -= MedicaoEtiquetas.AoAlterar;
+            application.ControlledApplication.DocumentClosing -= MedicaoEtiquetas.AoFechar;
+            return Result.Succeeded;
+        }
     }
 }
