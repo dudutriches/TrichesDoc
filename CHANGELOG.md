@@ -1,5 +1,9 @@
 # Histórico do TrichesDoc
 
+## [1.0.4](https://github.com/dudutriches/TrichesDoc/releases/tag/v1.0.4)
+
+- **Popovers de ajuda** — Padroniza as 15 dicas da Plotter e do Detalhamento com título em negrito na cor principal do tema, divisor sutil e texto explicativo em peso regular (corrigindo a herança de negrito do botão e os títulos coloridos no WPF).
+
 ## [1.0.3](https://github.com/dudutriches/TrichesDoc/releases/tag/v1.0.3)
 
 - **DWG sem `.pcp`** — Descarta automaticamente os arquivos `.pcp` legados gerados pelo Revit durante a publicação do DWG.

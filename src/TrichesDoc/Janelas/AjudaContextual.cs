@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
@@ -16,29 +17,28 @@ namespace TrichesDoc.Janelas
         private readonly Button _botao;
         private readonly string _titulo;
         private readonly string _texto;
-        private readonly string _cor;
         private Popup _popup;
         private Window _janela;
 
-        internal static Button Botao(string titulo, string texto, string recursoCor = null) =>
-            Vincular(new Button(), titulo, texto, recursoCor);
+        internal static Button Botao(string titulo, string texto) =>
+            Vincular(new Button(), titulo, texto);
 
-        internal static Button Vincular(Button botao, string titulo, string texto, string recursoCor = null)
+        internal static Button Vincular(Button botao, string titulo, string texto)
         {
-            var ajuda = new AjudaContextual(botao, titulo, texto, recursoCor);
+            var ajuda = new AjudaContextual(botao, titulo, texto);
             botao.Click += ajuda.Alternar;
             return botao;
         }
 
-        private AjudaContextual(Button botao, string titulo, string texto, string cor)
+        private AjudaContextual(Button botao, string titulo, string texto)
         {
             _botao = botao;
             _titulo = titulo;
             _texto = texto;
-            _cor = cor;
             botao.Height = botao.Width = 26;
             botao.MinHeight = botao.MinWidth = 0;
             botao.Padding = new Thickness(0);
+            botao.FontWeight = FontWeights.Normal;
             botao.VerticalAlignment = VerticalAlignment.Center;
             botao.HorizontalAlignment = HorizontalAlignment.Left;
             botao.Background = Brushes.Transparent;
@@ -61,28 +61,31 @@ namespace TrichesDoc.Janelas
         private Brush Cor(string chave, Brush padrao) =>
             (chave == null ? null : _botao.TryFindResource(chave) as Brush) ?? padrao;
 
-        private void RestaurarCor() => _botao.SetResourceReference(Control.ForegroundProperty,
-            _cor != null ? (object)"TextoSecundario" : SystemColors.ControlTextBrushKey);
+        private void RestaurarCor() => _botao.SetResourceReference(Control.ForegroundProperty, "TextoSecundario");
 
         private FrameworkElement Conteudo()
         {
             var texto = Cor("Texto", SystemColors.WindowTextBrush);
-            var destaque = Cor(_cor, texto);
             var painel = new StackPanel();
             painel.Children.Add(new TextBlock
             {
-                Text = _titulo, FontFamily = _janela.FontFamily, FontSize = 16, FontWeight = FontWeights.SemiBold,
-                Foreground = destaque, TextWrapping = TextWrapping.Wrap
+                Text = _titulo, FontFamily = _janela.FontFamily, FontSize = 15.5, FontWeight = FontWeights.Bold,
+                Foreground = texto, TextWrapping = TextWrapping.Wrap
+            });
+            painel.Children.Add(new Border
+            {
+                Height = 1, Margin = new Thickness(0, 7, 0, 2),
+                Background = Cor("Borda", SystemColors.InactiveBorderBrush)
             });
             foreach (string paragrafo in _texto.Split('\n'))
             {
                 painel.Children.Add(new TextBlock
                 {
-                    Text = paragrafo, FontFamily = _janela.FontFamily, FontSize = 14, LineHeight = 19,
-                    Margin = new Thickness(0, 6, 0, 0), Foreground = texto, TextWrapping = TextWrapping.Wrap
+                    Text = paragrafo, FontFamily = _janela.FontFamily, FontSize = 13.5, FontWeight = FontWeights.Normal,
+                    LineHeight = 19, Margin = new Thickness(0, 6, 0, 0), Foreground = texto, TextWrapping = TextWrapping.Wrap
                 });
             }
-            return new Border
+            var cartao = new Border
             {
                 Width = 318, Padding = new Thickness(15, 12, 15, 14), Margin = new Thickness(9, 6, 9, 10),
                 Background = Cor("Cartao", SystemColors.WindowBrush),
@@ -91,6 +94,9 @@ namespace TrichesDoc.Janelas
                 Effect = new DropShadowEffect { BlurRadius = 10, ShadowDepth = 3, Direction = 270, Opacity = .22 },
                 Child = painel, UseLayoutRounding = true
             };
+            // O Popup do WPF herda FontWeight do PlacementTarget; blindamos o cartão em Normal.
+            TextElement.SetFontWeight(cartao, FontWeights.Normal);
+            return cartao;
         }
 
         private CustomPopupPlacement[] Posicionar(Size tamanho, Size alvo, Point deslocamento)
@@ -137,8 +143,8 @@ namespace TrichesDoc.Janelas
             _botao.IsVisibleChanged += AoMudarVisibilidade;
             _botao.Unloaded += AoFechar;
             _janela.Closed += AoFechar;
-            _botao.Foreground = Cor(_cor ?? "Azul", SystemColors.HighlightBrush);
-            _botao.Background = Cor("Realce", SystemColors.ControlBrush);
+            _botao.Foreground = Cor("Azul", SystemColors.HighlightBrush);
+            _botao.Background = Cor("AzulSuave", Cor("Realce", SystemColors.ControlBrush));
             _popup.IsOpen = true;
         }
 
