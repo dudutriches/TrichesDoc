@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.IO.Packaging;
 using System.Linq;
+using System.Text;
 using System.Xml;
 
 namespace TrichesDoc.Plotagem
@@ -16,6 +17,8 @@ namespace TrichesDoc.Plotagem
 
         internal static void Gravar(string arquivo, string titulo, string[] cabecalhos, IEnumerable<string[]> dados, RegrasExcel regras)
         {
+            // A mesclagem do título usa a largura da tabela mesmo com cabeçalhos ocultos.
+            if (regras.Titulo || regras.Cabecalhos) ValidarDimensoes(1, cabecalhos.Length);
             using (var pacote = Package.Open(arquivo, FileMode.CreateNew, FileAccess.ReadWrite))
             {
                 var livro = pacote.CreatePart(new Uri("/xl/workbook.xml", UriKind.Relative), Conteudo + "sheet.main+xml", CompressionOption.Normal);
@@ -34,7 +37,7 @@ namespace TrichesDoc.Plotagem
                     xml.WriteEndElement();
                     xml.WriteEndElement();
                 }
-                using (var xml = XmlWriter.Create(folha.GetStream()))
+                using (var xml = XmlWriter.Create(folha.GetStream(), new XmlWriterSettings { NewLineHandling = NewLineHandling.Entitize }))
                 {
                     xml.WriteStartElement("worksheet", Spreadsheet);
                     xml.WriteStartElement("sheetData", Spreadsheet);
@@ -92,14 +95,20 @@ namespace TrichesDoc.Plotagem
             return filhos;
         }
 
+        internal static void ValidarDimensoes(int linha, int colunas)
+        {
+            if (linha > 1048576 || colunas > 16384)
+                throw new InvalidDataException("A tabela excede os limites de linhas ou colunas do Excel.");
+        }
+
         private static void EscreverLinha(XmlWriter xml, int linha, string[] campos, bool detectarNumeros)
         {
-            if (linha > 1048576 || campos.Length > 16384) throw new InvalidDataException("A tabela excede os limites de linhas ou colunas do Excel.");
+            ValidarDimensoes(linha, campos.Length);
             xml.WriteStartElement("row", Spreadsheet);
             xml.WriteAttributeString("r", linha.ToString(CultureInfo.InvariantCulture));
             for (int i = 0; i < campos.Length; i++)
             {
-                string texto = campos[i];
+                string texto = TextoXml(campos[i]);
                 if (string.IsNullOrEmpty(texto)) continue;
                 if (texto.Length > 32767) throw new InvalidDataException($"A célula {Coluna(i + 1)}{linha} excede os 32767 caracteres aceitos pelo Excel.");
                 xml.WriteStartElement("c", Spreadsheet);
@@ -121,6 +130,27 @@ namespace TrichesDoc.Plotagem
                 xml.WriteEndElement();
             }
             xml.WriteEndElement();
+        }
+
+        private static string TextoXml(string texto)
+        {
+            if (string.IsNullOrEmpty(texto)) return texto;
+            // Só aloca uma cópia se houver caracteres inválidos para XML 1.0.
+            StringBuilder limpo = null;
+            int inicio = 0;
+            for (int i = 0; i < texto.Length; i++)
+            {
+                if (XmlConvert.IsXmlChar(texto[i])) continue;
+                if (char.IsSurrogatePair(texto, i))
+                {
+                    i++;
+                    continue;
+                }
+                if (limpo == null) limpo = new StringBuilder(texto.Length);
+                limpo.Append(texto, inicio, i - inicio);
+                inicio = i + 1;
+            }
+            return limpo == null ? texto : limpo.Append(texto, inicio, texto.Length - inicio).ToString();
         }
 
         private static string Coluna(int numero)
