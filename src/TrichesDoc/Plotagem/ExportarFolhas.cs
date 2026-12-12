@@ -166,11 +166,18 @@ namespace TrichesDoc.Plotagem
                         saida.DwgRecuperado = false;
                         arquivo = ArquivosPlotagem.Exportar(pedido.Pasta, nome, ".dwg", pasta =>
                         {
-                            using (var opcoes = string.IsNullOrEmpty(pedido.ConfiguracaoDwg)
-                                ? new DWGExportOptions() : DWGExportOptions.GetPredefinedOptions(doc, pedido.ConfiguracaoDwg))
+                            var escolha = pedido.ConfiguracaoDwg;
+                            using (var opcoes = string.IsNullOrEmpty(escolha.Preset)
+                                ? new DWGExportOptions() : DWGExportOptions.GetPredefinedOptions(doc, escolha.Preset))
                             {
                                 if (opcoes == null) throw new InvalidOperationException("Configuração DWG indisponível.");
+                                if (escolha.CoresDaVista)
+                                {
+                                    opcoes.Colors = ExportColorMode.TrueColorPerView;
+                                    opcoes.PropOverrides = PropOverrideMode.ByEntity;
+                                }
                                 opcoes.MergedViews = pedido.MesclarDwg;
+                                Log.Info($"Plotter: DWG {nome} · {escolha} · cores={opcoes.Colors} · sobreposições={opcoes.PropOverrides}");
                                 if (!doc.Export(pasta, nome, ids, opcoes)) return false;
                                 if (pedido.Regras.Dwg.IncorporarImagens) saida.DwgRecuperado = cad.Processar(pasta);
                                 return true;

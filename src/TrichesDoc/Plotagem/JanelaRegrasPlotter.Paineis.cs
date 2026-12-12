@@ -62,11 +62,11 @@ namespace TrichesDoc.Plotagem
         private void PainelDwg(FormularioRegras form)
         {
             var dwg = _regras.Dwg;
-            var opcoes = new[] { null, "" }.Concat(_presetsDwg).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            string inicial = opcoes.FirstOrDefault(v => string.Equals(v,dwg.Preset,StringComparison.OrdinalIgnoreCase));
+            var opcoes = new[] { OpcaoDwg.Automatica }.Concat(OpcaoDwg.Listar(_presetsDwg)).ToList();
+            var inicial = opcoes.FirstOrDefault(o => o.CoresDaVista == dwg.CoresDaVista &&
+                string.Equals(o.Preset, dwg.Selecao.Preset, StringComparison.OrdinalIgnoreCase));
             form.Titulo("Exportação DWG");
-            form.Escolha("Configuração do projeto",opcoes,inicial,valor => dwg.Preset = valor,
-                valor => valor == null ? "Automática · preferir Padrão UnMEP" : valor == "" ? "Padrão do Revit" : valor);
+            form.Escolha("Configuração DWG", opcoes, inicial, valor => dwg.Selecao = valor);
             form.Opcao("Mesclar vistas e vínculos no DWG",dwg.MesclarVistas,valor => dwg.MesclarVistas = valor);
             form.Opcao("Incorporar imagens de pranchas e selos (AutoCAD 2023)",dwg.IncorporarImagens,valor => dwg.IncorporarImagens = valor);
         }

@@ -112,10 +112,7 @@ namespace TrichesDoc.Plotagem
             _fila.ItemsSource = _marcados;
 
             var configuracao = Controle<ComboBox>("Configuracao");
-            const string padraoRevit = "Padrão do Revit";
-            configuracao.Items.Add(padraoRevit);
-            foreach (string nome in _configuracoesDwg)
-                configuracao.Items.Add(nome);
+            configuracao.ItemsSource = OpcaoDwg.Listar(_configuracoesDwg);
             Controle<TextBox>("NomePdf").Text = ArquivosPlotagem.NomeSeguro(
                 string.IsNullOrWhiteSpace(nomeProjeto) ? "Pranchas" : nomeProjeto);
 
@@ -419,7 +416,6 @@ namespace TrichesDoc.Plotagem
 
         private PedidoPlotagem CriarPedido()
         {
-            int configuracao = Controle<ComboBox>("Configuracao").SelectedIndex;
             return new PedidoPlotagem
             {
                 Itens = _linhas.Where(l => l.Marcado).Select(l => l.Item).ToList(),
@@ -431,7 +427,7 @@ namespace TrichesDoc.Plotagem
                 Regras = _regras,
                 CombinarPdf = Marcado("Pdf") && Marcado("Combinar"),
                 MesclarDwg = Marcado("Mesclar"),
-                ConfiguracaoDwg = configuracao > 0 ? _configuracoesDwg[configuracao - 1] : null,
+                ConfiguracaoDwg = ConfiguracaoSelecionada(),
                 Pasta = Controle<TextBox>("Pasta").Text.Trim(),
                 NomePdf = Controle<TextBox>("NomePdf").Text.Trim()
             };

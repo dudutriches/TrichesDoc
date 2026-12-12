@@ -7,12 +7,20 @@ Na versão ampliada da janela, **Configurações** fica no cabeçalho ao lado do
 | Formato | Regras disponíveis |
 | --- | --- |
 | PDF | Arquivos individuais, combinado ou ambos. Ajuste papel, orientação, posição, escala, cor, rasterização, resolução e visibilidade. O PDF combinado segue a ordem da fila e inclui os itens marcados para PDF. |
-| DWG | Escolha uma configuração do projeto, mesclagem de vistas e incorporação de imagens. No modo automático, a Plotter procura **Padrão UnMEP** e usa **Padrão do Revit** quando ele falta. A opção de incorporar imagens vem habilitada. |
+| DWG | Escolha uma configuração do projeto, **Padrão do Revit** ou **Cores da vista (RGB)**. No modo automático, a Plotter procura **Padrão UnMEP** e usa **Padrão do Revit** quando ele falta. A opção de incorporar imagens vem habilitada. |
 | IFC | Exporte o projeto inteiro ou vistas 3D. Escolha o preset do Revit, versão e formato IFC/XML/ZIP, vínculos, conteúdo, propriedades, nível de detalhe, endereço, classificação e cabeçalho. A exportação usa o componente IFC da Autodesk para o Revit 2023. |
 | Imagem | Ajuste por dimensão em pixels ou zoom, direção e resolução. Vistas sombreadas e vistas de linhas podem ter formatos diferentes, incluindo PNG, JPEG, TIFF, TARGA e BMP. |
 | Excel | Exporte tabelas em XLSX. Escolha título, cabeçalhos e agrupamento de colunas com um delimitador. |
 
 Nas regras IFC, o endereço pode ser atribuído à edificação, ao terreno ou a ambos. Para gravar os GUIDs nos elementos do RVT ou atualizar o endereço nas informações do projeto, marque a opção correspondente. Essas duas opções começam desmarcadas. Quando ativas, aparecem na etapa **Exportação** e só são aplicadas depois que a Plotter grava o IFC na pasta de destino.
+
+## Cores dos filtros no DWG
+
+Para uma prancha de PPCI, marque **DWG** na etapa **Formatos** e selecione **Cores da vista (RGB)** em **Configuração DWG**. Essa escolha vale para o lote e funciona mesmo sem configurações DWG salvas no projeto. Para reutilizá-la, selecione a mesma opção em **Configurações → Regras de exportação → DWG** e clique em **Salvar**.
+
+A opção parte das configurações padrão do Revit para o DWG. Ela aplica [Especificado na vista (True Color – Valores RGB)](https://help.autodesk.com/cloudhelp/2023/PTB/Revit-DocumentPresent/files/GUID-8CBFB352-E353-4050-92B8-8CD82853248B.htm) e [propriedades da categoria BYLAYER com sobreposições BYENTITY](https://help.autodesk.com/cloudhelp/2023/PTB/Revit-DocumentPresent/files/GUID-3541F82B-9E25-47C5-BE52-3F6C6F40DA02.htm). Para manter o mapeamento de camadas de uma configuração personalizada, ajuste essas duas opções nela pelo Revit e selecione o nome da configuração na Plotter.
+
+Para comparar, use o PDF **Colorido**. Quando a vista permitir, desative a rasterização para conferir as cores das linhas vetoriais. Imagens, transparências, meios-tons e estilos de impressão do CAD podem afetar a aparência final.
 
 ## Perfis e revisão dos nomes
 

@@ -99,10 +99,12 @@ namespace TrichesDoc.Plotagem
             botao.Click += (s,e) => menu.IsOpen = true;
         }
 
+        private OpcaoDwg ConfiguracaoSelecionada() =>
+            Controle<ComboBox>("Configuracao").SelectedItem is OpcaoDwg opcao ? opcao : OpcaoDwg.Revit;
+
         private void CarregarRegrasNaJanela()
         {
-            var preset = _regras.Dwg.EscolherPreset(_configuracoesDwg);
-            Controle<ComboBox>("Configuracao").SelectedIndex = Array.IndexOf(_configuracoesDwg, preset) + 1;
+            Controle<ComboBox>("Configuracao").SelectedItem = _regras.Dwg.Resolver(_configuracoesDwg);
             Controle<CheckBox>("Mesclar").IsChecked = _regras.Dwg.MesclarVistas;
             Controle<CheckBox>("Combinar").IsChecked = _regras.Pdf.Modo != SaidaPdf.Individuais;
             Controle<CheckBox>("AmbosPdf").IsChecked = _regras.Pdf.Modo == SaidaPdf.Ambos;
@@ -131,10 +133,9 @@ namespace TrichesDoc.Plotagem
                 var copia = _regras.Copiar();
                 copia.Pdf.Modo = !Marcado("Combinar") ? SaidaPdf.Individuais : Marcado("AmbosPdf") ? SaidaPdf.Ambos : SaidaPdf.Combinado;
                 copia.Dwg.MesclarVistas = Marcado("Mesclar");
-                var combo = Controle<ComboBox>("Configuracao");
-                var selecionado = combo.SelectedIndex > 0 ? _configuracoesDwg[combo.SelectedIndex - 1] : null;
-                if (!string.Equals(selecionado, copia.Dwg.EscolherPreset(_configuracoesDwg), StringComparison.OrdinalIgnoreCase))
-                    copia.Dwg.Preset = selecionado ?? "";
+                var selecionado = ConfiguracaoSelecionada();
+                if (!selecionado.Equals(copia.Dwg.Resolver(_configuracoesDwg)))
+                    copia.Dwg.Selecao = selecionado;
                 var editor = new EditorPerfisNome(copia.PerfisNome, _parametros, itens.Concat(new[] { _linhaIfc.Item }).ToList());
                 var salvas = JanelaRegrasPlotter.Editar(_janela, copia, _configuracoesDwg, editor,
                     editor.Confirmar, IconesPlotter.CriarIcone, _setupsIfc);

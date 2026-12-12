@@ -7,6 +7,7 @@ O plugin e os instaladores mantêm a versão interna **1.0.0**. A tag do GitHub 
 Ainda sem instalador publicado.
 
 - **DWG** — A Plotter tenta novamente a incorporação das imagens em uma nova sessão quando perde a comunicação com o AutoCAD.
+- **Cores do DWG** — A opção manual **Cores da vista (RGB)** preserva as sobreposições por entidade. A seleção automática continua preferindo o Padrão UnMEP.
 - **Excel** — A exportação trata caracteres incompatíveis com XML em tabelas e preserva texto Unicode e códigos com zeros à esquerda.
 - **Detalhamento** — A janela WebView2 processa os comandos em ordem e desativa as ferramentas de desenvolvedor nas compilações de distribuição.
 - **Validação** — O GitHub Actions verifica cobertura do núcleo, recursos WPF e manutenção em perfil temporário. O ensaio local compara o instalador e o ZIP.

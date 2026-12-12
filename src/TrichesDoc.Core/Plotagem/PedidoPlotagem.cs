@@ -54,7 +54,7 @@ namespace TrichesDoc.Core.Plotagem
         public bool CombinarPdf { get; set; }
         public bool PdfIndividualTambem { get; set; }
         public bool MesclarDwg { get; set; }
-        public string ConfiguracaoDwg { get; set; }
+        public OpcaoDwg ConfiguracaoDwg { get; set; } = OpcaoDwg.Revit;
         public string Pasta { get; set; }
         public string NomePdf { get; set; }
         public RegrasPlotter Regras { get; set; } = new RegrasPlotter();

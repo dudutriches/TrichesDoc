@@ -106,20 +106,60 @@ namespace TrichesDoc.Core.Plotagem
         }
     }
 
+    // A opção interna de cor não usa um nome reservado no projeto do Revit.
+    internal readonly struct OpcaoDwg
+    {
+        internal const string Preferido = "Padrão UnMEP";
+        internal const string RotuloRgb = "Cores da vista (RGB)";
+        internal static readonly OpcaoDwg Automatica = new OpcaoDwg(null);
+        internal static readonly OpcaoDwg Revit = new OpcaoDwg("");
+        internal static readonly OpcaoDwg Rgb = new OpcaoDwg(null, true);
+
+        internal OpcaoDwg(string preset, bool coresDaVista = false)
+        {
+            Preset = coresDaVista ? null : preset;
+            CoresDaVista = coresDaVista;
+        }
+
+        internal string Preset { get; }
+        internal bool CoresDaVista { get; }
+
+        internal static OpcaoDwg[] Listar(IEnumerable<string> nomes) =>
+            new[] { Revit, Rgb }.Concat(nomes.Where(n => !string.IsNullOrEmpty(n))
+                .Distinct(StringComparer.OrdinalIgnoreCase).Select(n => new OpcaoDwg(n))).ToArray();
+
+        public override string ToString()
+        {
+            if (CoresDaVista) return RotuloRgb;
+            if (Preset == null) return "Automática · preferir " + Preferido;
+            if (Preset == "") return "Padrão do Revit";
+            return Preset == RotuloRgb || Preset == "Padrão do Revit" ? Preset + " (projeto)" : Preset;
+        }
+    }
+
     internal sealed class RegrasDwg
     {
         // null segue a escolha automática, "" representa a escolha explícita do Padrão do Revit.
         [JsonProperty(NullValueHandling = NullValueHandling.Include)]
         public string Preset { get; set; }
+        public bool CoresDaVista { get; set; }
         public bool MesclarVistas { get; set; } = true;
         public bool IncorporarImagens { get; set; } = true;
 
-        internal string EscolherPreset(IEnumerable<string> disponiveis)
+        internal OpcaoDwg Selecao
         {
-            if (Preset == "") return null;
+            get => new OpcaoDwg(Preset, CoresDaVista);
+            set { Preset = value.Preset; CoresDaVista = value.CoresDaVista; }
+        }
+
+        internal OpcaoDwg Resolver(IEnumerable<string> disponiveis)
+        {
+            if (CoresDaVista) return OpcaoDwg.Rgb;
+            if (Preset == "") return OpcaoDwg.Revit;
             var opcoes = disponiveis ?? Enumerable.Empty<string>();
-            return opcoes.FirstOrDefault(p => string.Equals(Preset, p, StringComparison.OrdinalIgnoreCase))
-                ?? opcoes.FirstOrDefault(p => string.Equals("Padrão UnMEP", p, StringComparison.OrdinalIgnoreCase));
+            var nome = opcoes.FirstOrDefault(p => string.Equals(Preset, p, StringComparison.OrdinalIgnoreCase))
+                ?? opcoes.FirstOrDefault(p => string.Equals(OpcaoDwg.Preferido, p, StringComparison.OrdinalIgnoreCase));
+            return nome == null ? OpcaoDwg.Revit : new OpcaoDwg(nome);
         }
     }
 }
