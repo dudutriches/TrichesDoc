@@ -282,6 +282,8 @@ namespace TrichesDoc.Core.Documentacao
             var ordenaveis = new List<(PosicaoEtiqueta Posicao, IReadOnlyList<TrechoPapel> Segmentos,
                 double Afastamento, bool TemChamada, int Interferencias, double Comprimento)>();
             var indiceRigido = indiceChamadas ?? indice;
+            int? totalCorpos = indice?.Contagem;
+            int? totalChamadas = indiceChamadas?.Contagem;
             foreach (var candidata in candidatas)
             {
                 if (candidata == null || !candidata.Cabeca.Valido || !ChamadaValida(candidata.Chamada)) continue;
@@ -331,12 +333,17 @@ namespace TrichesDoc.Core.Documentacao
             foreach (var item in ordenadas)
             {
                 var posicao = item.Posicao;
-                var problema = ProblemaPosicao(posicao.Caixa, posicao.Chamada != null, item.Segmentos,
-                    indice, arestas, folga, chaveHospedeiro, indiceRigido);
-                if (problema.HasValue)
+                // Com índice de chamadas, a coleta já validou a geometria. Revalide se houve inclusão
+                // de obstáculos durante a enumeração das candidatas ou no filtro de imagem.
+                if (indiceChamadas == null || totalCorpos != indice.Contagem || totalChamadas != indiceChamadas.Contagem)
                 {
-                    Rejeitar(problema.Value, posicao.Candidata);
-                    continue;
+                    var problema = ProblemaPosicao(posicao.Caixa, posicao.Chamada != null, item.Segmentos,
+                        indice, arestas, folga, chaveHospedeiro, indiceRigido);
+                    if (problema.HasValue)
+                    {
+                        Rejeitar(problema.Value, posicao.Candidata);
+                        continue;
+                    }
                 }
                 if (aceitar != null && !aceitar(posicao.Caixa, posicao.Chamada))
                 {

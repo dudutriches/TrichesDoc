@@ -5,38 +5,47 @@ using System.Linq;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using TrichesDoc.Core.Documentacao;
+using TrichesDoc.Core.Infra;
 using RegenerationFailedException = Autodesk.Revit.Exceptions.RegenerationFailedException;
 
 namespace TrichesDoc.Revit.Documentacao
 {
-    internal sealed class MedidaTintaDetalhamento
-    {
-        internal long HostId { get; set; }
-        internal long TipoId { get; set; }
-        internal string Texto { get; set; }
-        internal CaixaPapel Nativa { get; set; }
-        internal CaixaPapel Tinta { get; set; }
-    }
-
     /// <summary>Mede a tinta de uma tag sobre uma cópia do hospedeiro, em um documento sem salvar.</summary>
     internal static class MedicaoEtiquetas
     {
-        private const int Limite = 16;
         private const double MargemMarcas = 1.5;
         private const double ToleranciaPixel = 0.25;
+        private static LoteMedicaoEtiquetas ultimaPrevia;
 
-        internal static IReadOnlyList<MedidaTintaDetalhamento> Medir(UIApplication app, Document doc, ViewPlan vista,
-            ColetaDetalhamento coleta, IReadOnlyDictionary<string, ElementId> tipos, out int semMedida)
+        // No Revit, o código do documento identifica a abertura atual. VersionGuid não muda a cada
+        // transação. Por isso descartamos o lote em toda edição, inclusive desfazer e refazer.
+        internal static void AoAlterar(object sender, DocumentChangedEventArgs args)
+        {
+            if (ultimaPrevia != null && ultimaPrevia.Documento == args.GetDocument().GetHashCode())
+                ultimaPrevia = null;
+        }
+
+        internal static void AoFechar(object sender, DocumentClosingEventArgs args)
+        {
+            if (ultimaPrevia != null && ultimaPrevia.Documento == args.Document.GetHashCode())
+                ultimaPrevia = null;
+        }
+
+        internal static void GuardarAposReversao(LoteMedicaoEtiquetas lote) => ultimaPrevia = lote;
+
+        internal static LoteMedicaoEtiquetas Medir(UIApplication app, Document doc, ViewPlan vista,
+            ColetaDetalhamento coleta, IReadOnlyDictionary<string, ElementId> tipos)
         {
             var pedidos = Pedidos(doc, vista, coleta.Alvos, tipos);
-            var medidas = new List<MedidaTintaDetalhamento>();
-            semMedida = pedidos.Count;
-            if (pedidos.Count == 0) return medidas;
+            var lote = new LoteMedicaoEtiquetas((doc.GetHashCode(), vista.UniqueId, vista.Scale),
+                pedidos.Select(p => (DetalhamentoId.Valor(p.Host), DetalhamentoId.Valor(p.Tipo))).ToArray(), ultimaPrevia);
+            if (lote.Pendentes.Count == 0) return lote;
             var abertos = app.Application.Documents.Cast<Document>().ToArray();
             var copia = app.Application.NewProjectDocument(UnitSystem.Metric);
-            if (copia == null) return medidas;
+            if (copia == null) return lote;
             if (abertos.Any(item => item.Equals(copia)))
                 throw new InvalidOperationException("O Revit devolveu um documento já aberto para a medição.");
 
@@ -48,7 +57,7 @@ namespace TrichesDoc.Revit.Documentacao
                 // A cópia do hospedeiro traz tipos, segmento e sistema: é a parte cara e fica fora do grupo desfeito.
                 var hospedeiros = new Dictionary<ElementId, MEPCurve>();
                 var copiados = new List<ElementId>();
-                foreach (var hostId in pedidos.Take(Limite).Select(item => item.Host).Distinct())
+                foreach (var hostId in lote.Pendentes.Select(i => pedidos[i].Host).Distinct())
                 {
                     try
                     {
@@ -66,9 +75,12 @@ namespace TrichesDoc.Revit.Documentacao
                         copiados.AddRange(ids);
                     }
                     catch (RegenerationFailedException) { throw; }
-                    catch (Exception) { /* Sem a cópia, as amostras deste hospedeiro conservam a caixa nativa. */ }
+                    catch (Exception ex)
+                    {
+                        Log.Erro($"Detalhamento · falha ao copiar hospedeiro para medição · host={DetalhamentoId.Valor(hostId)}", ex);
+                    }
                 }
-                for (int i = 0; i < pedidos.Count && i < Limite; i++)
+                foreach (int i in lote.Pendentes)
                 {
                     var pedido = pedidos[i];
                     if (!hospedeiros.TryGetValue(pedido.Host, out var host)) continue;
@@ -80,10 +92,14 @@ namespace TrichesDoc.Revit.Documentacao
                         try
                         {
                             var medida = MedirUma(doc, copia, vista.Scale, pedido.Host, host, copiados, pedido.Tipo, saida);
-                            if (medida != null) medidas.Add(medida);
+                            if (medida != null) lote.Registrar(i, medida);
                         }
                         catch (RegenerationFailedException) { throw; }
-                        catch (Exception) { /* Uma amostra indisponível conserva a caixa nativa. */ }
+                        catch (Exception ex)
+                        {
+                            Log.Erro($"Detalhamento · falha ao medir etiqueta · host={DetalhamentoId.Valor(pedido.Host)} " +
+                                $"tipo={DetalhamentoId.Valor(pedido.Tipo)}", ex);
+                        }
                         finally
                         {
                             if (grupo.GetStatus() == TransactionStatus.Started &&
@@ -114,8 +130,7 @@ namespace TrichesDoc.Revit.Documentacao
                     catch (UnauthorizedAccessException) { }
                 }
             }
-            semMedida = pedidos.Count - medidas.Count;
-            return medidas;
+            return lote;
         }
 
         private static List<(ElementId Host, ElementId Tipo)> Pedidos(Document doc, ViewPlan vista,
@@ -127,6 +142,7 @@ namespace TrichesDoc.Revit.Documentacao
             foreach (var alvo in alvos.OrderByDescending(item => item.ComprimentoM).ThenBy(item => item.Id))
             {
                 var host = doc.GetElement(alvo.IdElemento);
+                if (host == null) continue;
                 double angulo = alvo.Papel == "pipe" ? Math.Round((Math.Atan2(alvo.Fim.Y - alvo.Inicio.Y,
                     alvo.Fim.X - alvo.Inicio.X) * 180 / Math.PI + 180) % 180) : -1;
                 var parametro = host.get_Parameter(alvo.Categoria == "pipe" ? BuiltInParameter.RBS_PIPE_DIAMETER_PARAM
@@ -215,11 +231,8 @@ namespace TrichesDoc.Revit.Documentacao
             }
             string arquivo = Directory.EnumerateFiles(pasta, "*.png").Single();
             var tinta = LerContorno(arquivo, dados.Marcas, dados.Cabeca);
-            return tinta.HasValue ? new MedidaTintaDetalhamento
-            {
-                HostId = DetalhamentoId.Valor(hostId), TipoId = DetalhamentoId.Valor(tipoId),
-                Texto = dados.Texto, Nativa = dados.Nativa, Tinta = tinta.Value,
-            } : null;
+            return tinta.HasValue ? new MedidaTintaDetalhamento(DetalhamentoId.Valor(hostId),
+                DetalhamentoId.Valor(tipoId), dados.Texto, dados.Nativa, tinta.Value) : null;
         }
 
         private static T EmTransacao<T>(Document doc, string nome, Func<T> executar)
