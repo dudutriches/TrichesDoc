@@ -1,6 +1,6 @@
 # TrichesDoc 1.0.0
 
-Add-in da Triches Engenharia para **Autodesk Revit 2023**, com aba própria para detalhamento de plantas e exportação em PDF e DWG.
+Add-in da Triches Engenharia para **Autodesk Revit 2023**, com aba própria para detalhamento de plantas e exportação de documentos do projeto.
 
 ## Instalar no Revit 2023
 
@@ -10,14 +10,14 @@ Baixe e execute **TrichesDoc-1.0.0-Revit2023-x64.exe**. O instalador prepara o p
 
 Em uma planta editável, abra **TrichesDoc → Detalhamento → Detalhar Automático**. Escolha PPCI ou Hidrossanitário, confira as famílias de etiquetas e calcule a prévia. Revise as pendências antes de aplicar ou descartar as tags. [Manual de detalhamento](docs/detalhamento.md)
 
-## Gerar PDFs e DWGs
+## Exportar com a Plotter
 
-Abra **TrichesDoc → Exportação → Plotter**. A janela permite voltar a qualquer etapa e mantém as escolhas feitas.
+Abra **TrichesDoc → Exportação → Plotter**. As instruções abaixo descrevem a implementação ampliada nesta revisão. O instalador publicado na release 1.0.0 oferece PDF e DWG.
 
-1. **Formatos.** Escolha PDF, DWG ou ambos. Para PDF, escolha arquivos individuais ou um PDF combinado. A Plotter seleciona **Padrão UnMEP** quando essa configuração DWG existe no projeto. Nos demais projetos, seleciona **Padrão do Revit**. Você pode escolher outro perfil e decidir se deseja mesclar as vistas no desenho.
-2. **Conteúdo.** Busque pelo nome ou número e marque as folhas e vistas. O filtro **Itens marcados** reúne a seleção completa.
-3. **Nomenclatura.** Em **Padrão de nome das pranchas**, combine texto da edificação com os campos `{Número}` e `{Nome}`. Por exemplo, `POS-{Número} - {Nome}` gera `POS-H01 - Térreo.pdf` e `POS-H01 - Térreo.dwg` para a prancha H01 chamada Térreo. A tabela mostra a prévia. Você também pode editar nomes individuais. O campo em branco usa os nomes anteriores. Vistas avulsas e o PDF combinado têm nomes próprios.
-4. **Exportação.** Escolha a pasta, confira a fila e use as setas para ordenar as páginas. Clique em **Exportar**. O resumo lista as saídas e as falhas. Se o destino já existir, o Plotter preserva o arquivo existente e informa o conflito. Quando o Revit produz arquivos auxiliares para um DWG, o conjunto fica em uma subpasta com o nome escolhido.
+1. **Formatos.** Selecione PDF, DWG, IFC, imagem ou Excel. O ícone ganha a cor do formato escolhido. Em **Configurações → Regras de exportação**, defina as opções que quer reutilizar e clique em **Salvar**. As escolhas rápidas de PDF e DWG na tela de formatos valem para o lote.
+2. **Conteúdo.** Marque as folhas, vistas e tabelas. Use a busca e **Filtrar tipos** para reduzir a lista. As colunas de formato permitem escolher saídas diferentes por item. Para exportar o modelo completo em IFC, marque **IFC do projeto**.
+3. **Nomenclatura.** No modelo livre das pranchas, `POS-{Número} - {Nome}` produz, por exemplo, `POS-H01 - Térreo.pdf`. Em **Configurações → Padrões de nome**, crie um perfil com texto, separadores e parâmetros do Revit. Os perfis podem ser importados e exportados em JSON. Confira a prévia, edite uma linha ou use **Restaurar nome**.
+4. **Exportação.** Escolha a pasta e a ordem das páginas. Use as setas, arraste uma linha ou ordene por número. Clique em **Exportar** para acompanhar cada saída. A fila permite interromper entre arquivos, retomar, repetir falhas e abrir a pasta. Se um destino já existir, a Plotter preserva o arquivo e identifica o conflito. [Regras por formato](docs/plotter.md)
 
 ### Imagens da prancha e do selo
 
@@ -25,7 +25,7 @@ Ao exportar uma prancha com imagens, o Plotter incorpora os pixels como objetos 
 
 A incorporação usa o **AutoCAD completo 2023 para Windows** na máquina de quem exporta. O TrichesDoc abre uma instância em segundo plano para gravar o DWG, reabre o arquivo e confere os pixels e a posição de cada imagem. O cliente só recebe o desenho e pode abri-lo em um aplicativo que exiba objetos OLE. A transparência das imagens é composta sobre fundo branco.
 
-Ao terminar, o Plotter mostra quantos PDFs e DWGs foram gravados na pasta escolhida. Se faltar uma imagem ou algum arquivo falhar, o resumo identifica o primeiro erro e indica o log do dia em `%APPDATA%\TrichesDoc\logs`, com o resultado de cada arquivo. PDFs e desenhos exportados sem imagens usam o exportador do Revit diretamente.
+O registro diário em `%APPDATA%\TrichesDoc\logs` informa o resultado e o caminho de cada saída. PDFs e desenhos sem imagens usam o exportador do Revit diretamente.
 
 ## Compilar e gerar o instalador
 

@@ -22,29 +22,37 @@ namespace TrichesDoc.Plotagem
 
         // O Revit pode produzir XRefs e PCP junto com o DWG.
         // Publicar o diretório inteiro preserva os caminhos relativos dessas referências.
-        internal static string Exportar(string pasta, string nome, string extensao, Func<string, bool> gravar)
+        internal static string Exportar(string pasta, string nome, string extensao, Func<string, bool> gravar, string pastaConjunto = null)
         {
-            string arquivo = Path.Combine(pasta, nome + extensao);
-            string conjunto = Path.Combine(pasta, nome);
-            bool dwg = extensao == ".dwg";
-            if (File.Exists(arquivo) || Directory.Exists(arquivo) ||
-                (dwg && (Directory.Exists(conjunto) || File.Exists(conjunto))))
-                throw new IOException("O destino já existe. Escolha outro nome ou pasta.");
+            if (extensao == ".dwg") pastaConjunto = nome;
+            VerificarDisponivel(Path.Combine(pasta, nome + extensao));
+            if (pastaConjunto != null) VerificarDisponivel(Path.Combine(pasta, pastaConjunto));
+            return Publicar(pasta, nome, temporaria =>
+            {
+                if (!gravar(temporaria)) throw new IOException("O Revit informou que a exportação falhou.");
+                return extensao;
+            }, pastaConjunto);
+        }
 
+        // Em imagens, só o Revit sabe qual formato foi aplicado à vista ou à composição da folha.
+        internal static string Publicar(string pasta, string nome, Func<string, string> gerar, string pastaConjunto = null)
+        {
             string temporaria = Path.Combine(pasta, ".trichesdoc-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temporaria);
             try
             {
-                if (!gravar(temporaria))
-                    throw new IOException("O Revit informou que a exportação falhou.");
+                string extensao = gerar(temporaria);
                 string principal = Path.Combine(temporaria, nome + extensao);
                 if (!File.Exists(principal) || new FileInfo(principal).Length == 0)
                     throw new IOException("O Revit não gerou o arquivo esperado: " + Path.GetFileName(principal));
 
-                if (dwg && Directory.EnumerateFileSystemEntries(temporaria).Skip(1).Any())
+                string arquivo = Path.Combine(pasta, nome + extensao);
+                VerificarDisponivel(arquivo);
+                if (pastaConjunto != null && Directory.EnumerateFileSystemEntries(temporaria).Skip(1).Any())
                 {
+                    string conjunto = Path.Combine(pasta, pastaConjunto);
                     Directory.Move(temporaria, conjunto);
-                    return Path.Combine(nome, Path.GetFileName(principal));
+                    return Path.Combine(pastaConjunto, Path.GetFileName(principal));
                 }
                 File.Move(principal, arquivo);
                 return Path.GetFileName(arquivo);
@@ -54,6 +62,12 @@ namespace TrichesDoc.Plotagem
                 if (Directory.Exists(temporaria))
                     Directory.Delete(temporaria, true);
             }
+        }
+
+        private static void VerificarDisponivel(string destino)
+        {
+            if (File.Exists(destino) || Directory.Exists(destino))
+                throw new IOException("O destino já existe. Escolha outro nome ou pasta.");
         }
     }
 }

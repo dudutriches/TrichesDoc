@@ -23,36 +23,26 @@ namespace TrichesDoc.Plotagem
             }
             try
             {
-                var itens = ListarItens(doc);
-                if (itens.Count == 0)
-                {
-                    TaskDialog.Show("TrichesDoc", "O projeto não tem folhas ou vistas imprimíveis.");
-                    return Result.Cancelled;
-                }
                 var setups = BaseExportOptions.GetPredefinedSetupNames(doc).OrderBy(n => n).ToArray();
-                var pedido = JanelaPlotter.Escolher(ui.MainWindowHandle, itens, setups, doc.Title);
-                if (pedido == null) return Result.Cancelled;
-                var lote = Exportar(doc, pedido);
-                if (lote.Sucessos == 0 && lote.Falhas > 0 && !lote.Cancelado)
+                var presetsIfc = ExportadoresAdicionais.ConfiguracoesIfc(doc);
+                bool algumSucesso = false;
+                while (true)
                 {
-                    message = "Nenhum arquivo gerado.\n" + string.Join("\n", lote.Detalhes) + "\n\nRegistro: " + Log.ArquivoDeHoje;
+                    System.Windows.ResourceDictionary estilo = null;
+                    var pedido = JanelaPlotter.Escolher(ui.MainWindowHandle, ListarItens(doc), setups, doc.Title,
+                        new ParametrosNomeRevit(doc), presetsIfc, recursos => estilo = recursos);
+                    if (pedido == null) return algumSucesso ? Result.Succeeded : Result.Cancelled;
+                    var fila = new JanelaFilaPlotter(ui.MainWindowHandle, estilo, pedido, saida => Gerar(doc, pedido, saida));
+                    fila.Mostrar();
+                    var lote = fila.Resultado();
+                    Registrar(doc, pedido, lote);
+                    algumSucesso |= lote.Sucessos > 0;
+                    if (fila.NovoLote) continue;
+                    if (algumSucesso) return Result.Succeeded;
+                    if (lote.Falhas == 0 || lote.Cancelado) return Result.Cancelled;
+                    message = lote.PrimeiraFalha + "\nRegistro: " + Log.ArquivoDeHoje;
                     return Result.Failed;
                 }
-                string titulo = lote.Cancelado ? "Exportação interrompida" :
-                    lote.Falhas > 0 ? "Exportação parcial" : "Exportação concluída";
-                var resumo = new List<string>();
-                if (pedido.Pdf) resumo.Add($"PDF gerados: {lote.Pdfs} de {(pedido.CombinarPdf ? 1 : pedido.Itens.Count)}");
-                if (pedido.Dwg) resumo.Add($"DWG gerados: {lote.Dwgs} de {pedido.Itens.Count}");
-                resumo.Add("Destino: " + pedido.Pasta);
-                if (lote.Falhas > 0)
-                    resumo.Add($"\nFalhas: {lote.Falhas}\n{lote.PrimeiraFalha}\n\nRegistro: {Log.ArquivoDeHoje}");
-                new TaskDialog("Plotter · TrichesDoc")
-                {
-                    MainInstruction = titulo,
-                    MainContent = string.Join("\n", resumo),
-                    ExpandedContent = string.Join("\n", lote.Detalhes)
-                }.Show();
-                return lote.Sucessos > 0 ? Result.Succeeded : Result.Cancelled;
             }
             catch (Autodesk.Revit.Exceptions.OperationCanceledException) { return Result.Cancelled; }
             catch (Exception ex)
@@ -65,19 +55,24 @@ namespace TrichesDoc.Plotagem
 
         private static List<ItemPlotagem> ListarItens(Document doc)
         {
-            int atual = doc.ActiveView.Id.IntegerValue;
+            int atual = doc.ActiveView?.Id.IntegerValue ?? -1;
             var itens = new List<ItemPlotagem>();
             using (var coletor = new FilteredElementCollector(doc))
             {
                 foreach (var vista in coletor.OfClass(typeof(View)).Cast<View>())
                 {
                     var folha = vista as ViewSheet;
-                    if (vista.IsTemplate || folha?.IsPlaceholder == true || !vista.CanBePrinted) continue;
+                    var tabela = vista as ViewSchedule;
+                    if (vista.IsTemplate || folha?.IsPlaceholder == true || tabela?.IsTitleblockRevisionSchedule == true ||
+                        tabela?.IsInternalKeynoteSchedule == true || (tabela == null && !vista.CanBePrinted && !(vista is View3D))) continue;
                     itens.Add(new ItemPlotagem
                     {
                         Id = vista.Id.IntegerValue,
                         Atual = vista.Id.IntegerValue == atual,
-                        Tipo = folha == null ? "Vista" : "Folha",
+                        Tipo = folha != null ? "Folha" : tabela != null ? "Tabela" : "Vista",
+                        TipoVista = folha != null ? "Folha" : tabela != null ? "Tabela" :
+                            vista.get_Parameter(BuiltInParameter.VIEW_FAMILY)?.AsValueString() ?? vista.ViewType.ToString(),
+                        Imprimivel = vista.CanBePrinted, Vista3D = vista is View3D,
                         Numero = folha?.SheetNumber ?? "",
                         Nome = vista.Name,
                         Arquivo = ArquivosPlotagem.NomeSeguro(folha == null ? vista.Name : folha.SheetNumber + " - " + vista.Name)
@@ -92,85 +87,101 @@ namespace TrichesDoc.Plotagem
             internal readonly List<string> Detalhes = new List<string>();
             internal int Pdfs;
             internal int Dwgs;
-            internal int Sucessos => Pdfs + Dwgs;
+            internal int Ifcs, Imagens, Planilhas;
+            internal int Sucessos => Pdfs + Dwgs + Ifcs + Imagens + Planilhas;
             internal int Falhas;
             internal string PrimeiraFalha;
             internal bool Cancelado;
+
+            internal void Incluir(FormatoPlotagem formato, string saida)
+            {
+                Detalhes.Add("Gerado: " + saida);
+                switch (formato)
+                {
+                    case FormatoPlotagem.Pdf: Pdfs++; break;
+                    case FormatoPlotagem.Dwg: Dwgs++; break;
+                    case FormatoPlotagem.Ifc: Ifcs++; break;
+                    case FormatoPlotagem.Imagem: Imagens++; break;
+                    case FormatoPlotagem.Excel: Planilhas++; break;
+                }
+            }
+
+            internal void Falhou(string erro)
+            {
+                if (Falhas == 0) PrimeiraFalha = erro;
+                Falhas++;
+                Detalhes.Add(erro);
+            }
         }
 
         internal static Resultado Exportar(Document doc, PedidoPlotagem pedido)
         {
             pedido.Validar();
             var lote = new Resultado();
-            Log.Info($"Plotter: {doc.Title} | destino={pedido.Pasta} | itens={pedido.Itens.Count} | PDF={pedido.Pdf} | DWG={pedido.Dwg} | mesclar={pedido.MesclarDwg} | configuração DWG={pedido.ConfiguracaoDwg ?? "Padrão do Revit"}");
-
-            void Gravar(string nome, string extensao, Func<string, bool> gravar)
+            foreach (var saida in pedido.Planejar())
             {
-                try
-                {
-                    string saida = ArquivosPlotagem.Exportar(pedido.Pasta, nome, extensao, gravar);
-                    lote.Detalhes.Add("Gerado: " + saida);
-                    if (extensao == ".dwg") lote.Dwgs++;
-                    else lote.Pdfs++;
-                    Log.Info("Plotter: gerado " + Path.Combine(pedido.Pasta, saida));
-                }
-                catch (Autodesk.Revit.Exceptions.OperationCanceledException) { throw; }
-                catch (Exception ex)
-                {
-                    string falha = nome + extensao + " — " + ex.Message;
-                    if (lote.Falhas == 0) lote.PrimeiraFalha = falha;
-                    lote.Detalhes.Add(falha);
-                    lote.Falhas++;
-                    Log.Erro("Plotter: falha em " + Path.Combine(pedido.Pasta, nome + extensao), ex);
-                }
+                try { lote.Incluir(saida.Formato, Gerar(doc, pedido, saida)); }
+                catch (IfcPublicadoComAvisoException ex) { lote.Incluir(saida.Formato, ex.Arquivo); lote.Detalhes.Add(ex.Message); }
+                catch (Autodesk.Revit.Exceptions.OperationCanceledException) { lote.Cancelado = true; break; }
+                catch (Exception ex) { lote.Falhou(saida.Nome + " (" + saida.Formato + "): " + ex.Message); }
             }
-
-            try
-            {
-                if (pedido.Pdf && pedido.CombinarPdf)
-                {
-                    var ids = pedido.Itens.Select(i => new ElementId(i.Id)).ToList();
-                    Gravar(pedido.NomePdf, ".pdf", pasta => ExportarPdf(doc, pasta, pedido.NomePdf, ids));
-                }
-                foreach (var item in pedido.Itens)
-                {
-                    var ids = new List<ElementId> { new ElementId(item.Id) };
-                    if (pedido.Pdf && !pedido.CombinarPdf)
-                        Gravar(item.Arquivo, ".pdf", pasta => ExportarPdf(doc, pasta, item.Arquivo, ids));
-                    if (pedido.Dwg)
-                        Gravar(item.Arquivo, ".dwg", pasta =>
-                        {
-                            using (var opcoes = string.IsNullOrEmpty(pedido.ConfiguracaoDwg)
-                                ? new DWGExportOptions()
-                                : DWGExportOptions.GetPredefinedOptions(doc, pedido.ConfiguracaoDwg))
-                            {
-                                if (opcoes == null) throw new InvalidOperationException("Configuração DWG indisponível.");
-                                opcoes.MergedViews = pedido.MesclarDwg;
-                                if (!doc.Export(pasta, item.Arquivo, ids, opcoes)) return false;
-                                IncorporarImagensDwg.Processar(pasta);
-                                return true;
-                            }
-                        });
-                }
-            }
-            catch (Autodesk.Revit.Exceptions.OperationCanceledException) { lote.Cancelado = true; }
-            string resumo = $"TrichesDoc Plotter | PDF={lote.Pdfs} | DWG={lote.Dwgs} | falhas={lote.Falhas} | cancelado={lote.Cancelado} | destino={pedido.Pasta}";
-            Log.Info(resumo);
-            doc.Application.WriteJournalComment(resumo + (lote.Falhas > 0 ? " | " + lote.PrimeiraFalha + " | log=" + Log.ArquivoDeHoje : ""), true);
+            Registrar(doc, pedido, lote);
             return lote;
         }
 
-        private static bool ExportarPdf(Document doc, string pasta, string nome, IList<ElementId> ids)
+        private static void Registrar(Document doc, PedidoPlotagem pedido, Resultado lote)
         {
-            using (var opcoes = new PDFExportOptions
+            string resumo = $"TrichesDoc Plotter | PDF={lote.Pdfs} | DWG={lote.Dwgs} | IFC={lote.Ifcs} | imagens={lote.Imagens} | Excel={lote.Planilhas} | falhas={lote.Falhas} | cancelado={lote.Cancelado} | destino={pedido.Pasta}";
+            Log.Info(resumo);
+            doc.Application.WriteJournalComment(resumo + (lote.Falhas > 0 ? " | " + lote.PrimeiraFalha + " | log=" + Log.ArquivoDeHoje : ""), true);
+        }
+
+        private static string Gerar(Document doc, PedidoPlotagem pedido, SaidaPlotagem saida)
+        {
+            string nome = saida.Nome;
+            var ids = saida.Itens.Select(i => new ElementId(i.Id)).ToList();
+            string arquivo;
+            try
             {
-                Combine = true,
-                FileName = nome,
-                PaperFormat = ExportPaperFormat.Default,
-                PaperPlacement = PaperPlacementType.Center,
-                StopOnError = true
-            })
-                return doc.Export(pasta, ids, opcoes);
+                switch (saida.Formato)
+                {
+                    case FormatoPlotagem.Pdf:
+                        arquivo = ArquivosPlotagem.Exportar(pedido.Pasta, nome, ".pdf", pasta =>
+                        {
+                            using (var opcoes = AplicarRegrasPdf.Criar(pedido.Regras.Pdf, nome)) return doc.Export(pasta, ids, opcoes);
+                        });
+                        break;
+                    case FormatoPlotagem.Dwg:
+                        arquivo = ArquivosPlotagem.Exportar(pedido.Pasta, nome, ".dwg", pasta =>
+                        {
+                            using (var opcoes = string.IsNullOrEmpty(pedido.ConfiguracaoDwg)
+                                ? new DWGExportOptions() : DWGExportOptions.GetPredefinedOptions(doc, pedido.ConfiguracaoDwg))
+                            {
+                                if (opcoes == null) throw new InvalidOperationException("Configuração DWG indisponível.");
+                                opcoes.MergedViews = pedido.MesclarDwg;
+                                if (!doc.Export(pasta, nome, ids, opcoes)) return false;
+                                if (pedido.Regras.Dwg.IncorporarImagens) IncorporarImagensDwg.Processar(pasta);
+                                return true;
+                            }
+                        });
+                        break;
+                    case FormatoPlotagem.Ifc:
+                        arquivo = ExportadoresAdicionais.Ifc(doc, saida.Itens.FirstOrDefault()?.Id, pedido.Pasta, nome, pedido.Regras.Ifc);
+                        break;
+                    case FormatoPlotagem.Imagem:
+                        arquivo = ExportadoresAdicionais.Imagem(doc, saida.Itens[0].Id, pedido.Pasta, nome, pedido.Regras.Imagem);
+                        break;
+                    case FormatoPlotagem.Excel:
+                        arquivo = ExportadoresAdicionais.Excel(doc, saida.Itens[0].Id, pedido.Pasta, nome, pedido.Regras.Excel);
+                        break;
+                    default: throw new InvalidOperationException("Formato indisponível.");
+                }
+                Log.Info("Plotter: gerado " + Path.Combine(pedido.Pasta, arquivo));
+                return arquivo;
+            }
+            catch (IfcPublicadoComAvisoException ex) { Log.Info("Plotter: " + ex.Message); throw; }
+            catch (Autodesk.Revit.Exceptions.OperationCanceledException) { throw; }
+            catch (Exception ex) { Log.Erro("Plotter: " + saida.Formato + " / " + nome, ex); throw; }
         }
     }
 }

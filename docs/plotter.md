@@ -1,6 +1,28 @@
 # Plotter do TrichesDoc 1.0.0
 
-A Plotter usa os exportadores nativos do Revit 2023. Ao abrir, seleciona **Padrão UnMEP** quando esse perfil DWG existe no projeto. Nos demais projetos, seleciona **Padrão do Revit**. Em **Nomenclatura**, o modelo `POS-{Número} - {Nome}` aplica o mesmo padrão aos PDFs individuais e aos DWGs das pranchas. A tabela mostra os nomes antes da exportação.
+Na versão ampliada da janela, **Configurações** fica no cabeçalho ao lado do tema. **Salvar** grava as regras e os perfis do usuário para os próximos projetos. As opções da sessão ficam disponíveis nas quatro etapas até fechar a janela.
+
+## Regras de exportação
+
+| Formato | Regras disponíveis |
+| --- | --- |
+| PDF | Arquivos individuais, combinado ou ambos. Ajuste papel, orientação, posição, escala, cor, rasterização, resolução e visibilidade. O PDF combinado segue a ordem da fila e inclui os itens marcados para PDF. |
+| DWG | Escolha uma configuração do projeto, mesclagem de vistas e incorporação de imagens. No modo automático, a Plotter procura **Padrão UnMEP** e usa **Padrão do Revit** quando ele falta. A opção de incorporar imagens vem habilitada. |
+| IFC | Exporte o projeto inteiro ou vistas 3D. Escolha o preset do Revit, versão e formato IFC/XML/ZIP, vínculos, conteúdo, propriedades, nível de detalhe, endereço, classificação e cabeçalho. A exportação usa o componente IFC da Autodesk para o Revit 2023. |
+| Imagem | Ajuste por dimensão em pixels ou zoom, direção e resolução. Vistas sombreadas e vistas de linhas podem ter formatos diferentes, incluindo PNG, JPEG, TIFF, TARGA e BMP. |
+| Excel | Exporte tabelas em XLSX. Escolha título, cabeçalhos e agrupamento de colunas com um delimitador. |
+
+Nas regras IFC, o endereço pode ser atribuído à edificação, ao terreno ou a ambos. Para gravar os GUIDs nos elementos do RVT ou atualizar o endereço nas informações do projeto, marque a opção correspondente. Essas duas opções começam desmarcadas. Quando ativas, aparecem na etapa **Exportação** e só são aplicadas depois que a Plotter grava o IFC na pasta de destino.
+
+## Perfis e revisão dos nomes
+
+Em **Padrões de nome**, crie ou edite um perfil e ordene os componentes. Um separador condicional aparece entre valores disponíveis. Os campos podem ser texto fixo ou parâmetros gerais, do projeto, das folhas e das vistas. A prévia permite conferir a composição antes de salvar. A importação e a exportação em JSON permitem compartilhar perfis.
+
+Em **Nomenclatura**, escolha o perfil do lote ou **Modelo livre** para usar `POS-{Número} - {Nome}` nas pranchas. Clique duas vezes em uma célula de nome para ajustar uma saída. **Restaurar nome** reaplica a regra à linha. O PDF combinado e o IFC do projeto têm campos próprios.
+
+## Acompanhamento
+
+A fila exibe cada saída com seu formato, nome e resultado. **Interromper** pausa o lote entre chamadas ao Revit. **Retomar** continua as saídas pendentes. **Tentar falhas novamente** repete as saídas que falharam e conserva as já concluídas. Clique duas vezes em uma saída concluída para abri-la. Para DWGs ou IFCs com arquivos auxiliares, mantenha o conjunto na mesma pasta.
 
 ## Referência funcional do UnMEP
 
