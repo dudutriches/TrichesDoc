@@ -1,5 +1,13 @@
 # Histórico do TrichesDoc
 
+## [1.0.2](https://github.com/dudutriches/TrichesDoc/releases/tag/v1.0.2)
+
+- **Detalhamento** — Respeita grupos marcados como **Não incluir** também na calibração do raster, ajusta a seleção de sentido e variante neutra das prumadas, considera os eixos de tubos e eletrodutos curtos, evita `OverflowException` em IDs de categoria de 64 bits e remove `Document.GetHashCode()` do cache de medição de etiquetas.
+- **Plotter e IFC** — Preserva o backup `.bak` ao salvar configurações inválidas, distingue perfis como `PPCI` e `PPCI (Bloco B)`, limita o endereço IFC ao lote atual sem apagar o endereço do projeto quando apenas finalidade ou descrição são informadas, isola as opções de filtro ao exportar vínculos em vistas 3D e preserva a indicação de presets ausentes no projeto aberto.
+- **Interface da Plotter** — Reverte nomes de vistas e tabelas ao sair de um perfil mesmo com padrão livre inválido e atualiza os botões **Subir** e **Descer** após arrastar ou ordenar a fila.
+- **DWG / AutoCAD** — Detecta conflitos entre imagens homônimas (inclusive em caminhos relativos), isola todos os arquivos temporários da conversão e conferência OLE, amplia a recuperação para falhas RPC durante chamadas COM (`0x800706BE`/`0x800706BF`) e timeout ocioso do Core Console, e melhora a tolerância de relógio e o encerramento seguro da sessão COM.
+- **WebView2 e Instalador** — Ignora navegações externas canceladas para não acionar o fallback WPF em janelas já carregadas, libera DevTools em builds `Debug`, evita sobras `.bak` e pastas órfãs em falhas do instalador e limpa a saída antes de empacotar.
+
 ## [1.0.1 estável](https://github.com/dudutriches/TrichesDoc/releases/tag/v1.0.1)
 
 A versão 1.0.1 reúne as melhorias das prévias dos PRs #9 e #15. Para atualizar a versão 1.0.0, feche o Revit 2023 e execute o novo instalador com a mesma conta do Windows.

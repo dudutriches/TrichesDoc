@@ -363,8 +363,12 @@ namespace TrichesDoc.Revit.Documentacao
             return Math.Abs(d.Z) > 1e-7 && Math.Sqrt(d.X * d.X + d.Y * d.Y) <= 0.0175 * Math.Abs(d.Z);
         }
 
-        private static BuiltInCategory CategoryId(Element element) =>
-            element.Category?.Id is ElementId id ? checked((BuiltInCategory)ElementIdCompat.Valor(id)) : BuiltInCategory.INVALID;
+        private static BuiltInCategory CategoryId(Element element)
+        {
+            if (!(element.Category?.Id is ElementId id)) return BuiltInCategory.INVALID;
+            long valor = ElementIdCompat.Valor(id);
+            return valor < 0 && valor >= int.MinValue ? (BuiltInCategory)(int)valor : BuiltInCategory.INVALID;
+        }
 
         private void Physical(Element element, View view, Transform transform, long? key = null)
         {

@@ -131,7 +131,7 @@ namespace TrichesDoc.Comandos
                         if (estado == TransactionStatus.RolledBack && tagsDescartadas.HasValue)
                         {
                             // O commit da prévia invalida o cache. Só a reversão confirmada restitui o modelo medido.
-                            MedicaoEtiquetas.GuardarAposReversao(lote);
+                            MedicaoEtiquetas.GuardarAposReversao(doc, lote);
                             Registrar(tagsDescartadas.Value == 0 ? "decisão=sem_tags" : $"decisão=descartada tags={tagsDescartadas.Value}");
                         }
                     }

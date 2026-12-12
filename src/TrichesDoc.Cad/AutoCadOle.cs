@@ -62,55 +62,98 @@ namespace TrichesDoc.Cad
             var tipo = Type.GetTypeFromProgID("AutoCAD.Application.24.2", true);
             var inicio = DateTime.UtcNow;
             acad = (IAcadApplication)Activator.CreateInstance(tipo);
-            long hwnd = 0;
-            Esperar(() => (hwnd = acad.HWND) != 0);
-            GetWindowThreadProcessId(new IntPtr(hwnd), out uint pid);
-            if (pid == 0 || existentes.Contains((int)pid))
-                throw new InvalidOperationException("O AutoCAD não disponibilizou uma sessão independente para gravar o OLE.");
-            processoCad = Process.GetProcessById((int)pid);
-            // Manter o handle aberto impede o Windows de reutilizar o PID durante a checagem.
-            var handle = processoCad.Handle;
-            var criacao = processoCad.StartTime.ToUniversalTime();
-            GetWindowThreadProcessId(new IntPtr(hwnd), out uint confirmado);
-            if (confirmado != pid || criacao < inicio ||
-                !string.Equals(processoCad.ProcessName, "acad", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("A sessão gráfica do AutoCAD não pertence a esta exportação.");
-            propria = true;
-            grupo = GrupoProcessoCad.TentarAssociar(processoCad);
-            if (grupo == null)
+            uint pid = 0;
+            try
             {
-                // Alguns ambientes já impõem um grupo de processos incompatível.
-                // O processo pai poderá encerrar este PID verificando também a hora de criação.
-                File.WriteAllLines(arquivoSessao + ".tmp", new[] { pid.ToString(CultureInfo.InvariantCulture),
-                    criacao.ToFileTimeUtc().ToString(CultureInfo.InvariantCulture) });
-                File.Move(arquivoSessao + ".tmp", arquivoSessao);
+                long hwnd = 0;
+                Esperar(() => (hwnd = acad.HWND) != 0);
+                GetWindowThreadProcessId(new IntPtr(hwnd), out pid);
+                if (pid == 0 || existentes.Contains((int)pid))
+                    throw new InvalidOperationException("O AutoCAD não disponibilizou uma sessão independente para gravar o OLE.");
+                processoCad = Process.GetProcessById((int)pid);
+                // Manter o handle aberto impede o Windows de reutilizar o PID durante a checagem.
+                var handle = processoCad.Handle;
+                var criacao = processoCad.StartTime.ToUniversalTime();
+                GetWindowThreadProcessId(new IntPtr(hwnd), out uint confirmado);
+                if (confirmado != pid || criacao < inicio.AddSeconds(-2) ||
+                    !string.Equals(processoCad.ProcessName, "acad", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("A sessão gráfica do AutoCAD não pertence a esta exportação.");
+                propria = true;
+                grupo = GrupoProcessoCad.TentarAssociar(processoCad);
+                if (grupo == null)
+                {
+                    // Alguns ambientes já impõem um grupo de processos incompatível.
+                    // O processo pai poderá encerrar este PID verificando também a hora de criação.
+                    string tmp = arquivoSessao + ".tmp";
+                    try
+                    {
+                        File.WriteAllLines(tmp, new[] { pid.ToString(CultureInfo.InvariantCulture),
+                            criacao.ToFileTimeUtc().ToString(CultureInfo.InvariantCulture) });
+                        if (File.Exists(arquivoSessao)) File.Replace(tmp, arquivoSessao, null);
+                        else File.Move(tmp, arquivoSessao);
+                    }
+                    finally { LimpezaTemporaria.Arquivo(tmp); }
+                }
+                Aguardar(() => { acad.Visible = false; return true; });
+                IAcadState estado = Aguardar(() => (IAcadState)acad.GetAcadState());
+                try { Esperar(() => estado.IsQuiescent); }
+                finally { Marshal.FinalReleaseComObject(estado); }
+                documentos = Aguardar(() => (IAcadDocuments)acad.Documents);
             }
-            Aguardar(() => { acad.Visible = false; return true; });
-            IAcadState estado = Aguardar(() => (IAcadState)acad.GetAcadState());
-            try { Esperar(() => estado.IsQuiescent); }
-            finally { Marshal.FinalReleaseComObject(estado); }
-            documentos = Aguardar(() => (IAcadDocuments)acad.Documents);
+            catch
+            {
+                if (!propria && acad != null && ((pid != 0 && !existentes.Contains((int)pid)) || (pid == 0 && existentes.Count == 0)))
+                {
+                    try { acad.Quit(); } catch (Exception) { }
+                    if (processoCad != null)
+                    {
+                        try
+                        {
+                            if (!processoCad.WaitForExit(3000) &&
+                                string.Equals(processoCad.ProcessName, "acad", StringComparison.OrdinalIgnoreCase))
+                            {
+                                processoCad.Kill();
+                                processoCad.WaitForExit(5000);
+                            }
+                        }
+                        catch (Exception) { }
+                    }
+                }
+                throw;
+            }
         }
 
         public void Dispose()
         {
+            bool processoEncerrado = processoCad == null;
             try
             {
                 if (documentos != null) Marshal.FinalReleaseComObject(documentos);
-                if (propria && !processoCad.HasExited) Aguardar(() => { acad.Quit(); return true; });
+                if (propria && processoCad != null && !processoCad.HasExited)
+                    Aguardar(() => { acad.Quit(); return true; });
             }
-            catch (COMException ex) { Console.Error.WriteLine("Falha ao encerrar a sessão do Plotter. " + ex); }
+            catch (Exception ex) { Console.Error.WriteLine("Falha ao encerrar a sessão do Plotter. " + ex); }
             finally
             {
                 try
                 {
                     if (acad != null) Marshal.FinalReleaseComObject(acad);
-                    if (propria) processoCad.WaitForExit(3000);
+                    if (propria && processoCad != null)
+                    {
+                        processoEncerrado = processoCad.WaitForExit(3000);
+                        if (!processoEncerrado && grupo == null)
+                        {
+                            processoCad.Kill();
+                            processoEncerrado = processoCad.WaitForExit(5000);
+                        }
+                    }
                 }
+                catch (Exception ex) { Console.Error.WriteLine("Falha ao liberar a sessão do Plotter. " + ex); }
                 finally
                 {
                     grupo?.Dispose();
                     processoCad?.Dispose();
+                    if (processoEncerrado) LimpezaTemporaria.Arquivo(arquivoSessao);
                 }
             }
         }

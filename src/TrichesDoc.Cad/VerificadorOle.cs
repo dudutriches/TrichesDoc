@@ -12,6 +12,7 @@ namespace TrichesDoc.Cad
         // depois de reabrir o DWG, cada handle precisa manter os quatro cantos e os pixels originais.
         internal static void Conferir(string dxf, Dictionary<string, InsercaoOle> esperados)
         {
+            string pastaTemporaria = Path.GetDirectoryName(dxf);
             var faltantes = new HashSet<string>(esperados.Keys, StringComparer.OrdinalIgnoreCase);
             using (var texto = File.OpenText(dxf))
             {
@@ -34,7 +35,7 @@ namespace TrichesDoc.Cad
                                     !string.Equals(esperado.Camada, camada, StringComparison.OrdinalIgnoreCase) ||
                                     (tipo != "2" && tipo != "3"))
                                     throw new InvalidDataException("Bloco, camada ou tipo de vínculo do OLE mudou no DWG: " + handle);
-                                Validar(bytes, esperado, handle);
+                                Validar(bytes, esperado, handle, pastaTemporaria);
                                 bytes.Dispose();
                                 bytes = null;
                                 faltantes.Remove(handle);
@@ -71,7 +72,7 @@ namespace TrichesDoc.Cad
             return 10 + letra;
         }
 
-        private static void Validar(MemoryStream bytes, InsercaoOle quadro, string handle)
+        private static void Validar(MemoryStream bytes, InsercaoOle quadro, string handle, string pastaTemporaria)
         {
             var cantos = quadro.Cantos;
             double tol = Math.Max(1e-8, cantos.LowerLeft.DistanceTo(cantos.UpperRight) * 1e-8);
@@ -97,7 +98,7 @@ namespace TrichesDoc.Cad
                 int tamanho = BitConverter.ToInt32(dados, i - 4);
                 if (tamanho <= 0 || tamanho > bytes.Length - i) continue;
                 using (var storage = new MemoryStream(dados, i, tamanho, false))
-                    if (!DxfBitmapOle.HashPixels(storage).SequenceEqual(quadro.Hash))
+                    if (!DxfBitmapOle.HashPixels(storage, pastaTemporaria).SequenceEqual(quadro.Hash))
                         throw new InvalidDataException("Os pixels incorporados mudaram no DWG: " + handle);
                 return;
             }

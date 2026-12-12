@@ -253,7 +253,7 @@ namespace TrichesDoc.Revit.Documentacao
             var proximo = papel == PapeisAlvo.Prumada;
             var sobe = proximo ? Direcao(symbol, Subida) : null;
             var desce = proximo ? Direcao(symbol, Descida) : null;
-            if (proximo && (!sobe.HasValue || !desce.HasValue)) throw new DetalhamentoIndisponivelException(motivo);
+            if (proximo && sobe.HasValue != desce.HasValue) throw new DetalhamentoIndisponivelException(motivo);
 
             var compativeis = symbol.Family.GetFamilySymbolIds().Select(id => doc.GetElement(id) as FamilySymbol)
                 .Where(item => item != null && candidatos.Contains(SemEspacos(item.Name)) &&

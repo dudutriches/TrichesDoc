@@ -1,4 +1,4 @@
-# Detalhamento Automático do TrichesDoc 1.0.1
+# Detalhamento Automático do TrichesDoc 1.0.2
 
 No Revit 2023, abra uma planta editável e acione **TrichesDoc → Detalhamento → Detalhar Automático**. Escolha **PPCI** ou **Hidrossanitário** para abrir a configuração da disciplina. Ao trocar o escopo ou o que identificar, a lista de tipos é atualizada. Escolha os tipos e clique em **Calcular prévia** para revisar o resultado. O afastamento inicial é de 2 mm do eixo e a folga é de 1 mm no papel.
 

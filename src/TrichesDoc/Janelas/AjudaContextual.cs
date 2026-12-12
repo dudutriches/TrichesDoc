@@ -98,7 +98,7 @@ namespace TrichesDoc.Janelas
             // O Popup usa pixels do monitor. Meça a área cliente sem a moldura da janela.
             var area = _janela.Content as FrameworkElement ?? _janela;
             var pos = _botao.TranslatePoint(new Point(), area);
-            double escala = alvo.Width / _botao.ActualWidth;
+            double escala = _botao.ActualWidth > 0 ? alvo.Width / _botao.ActualWidth : 1;
             double x = Math.Max(-pos.X * escala, Math.Min((alvo.Width - tamanho.Width) / 2,
                 (area.ActualWidth - pos.X) * escala - tamanho.Width));
             var abaixo = new CustomPopupPlacement(new Point(x, alvo.Height), PopupPrimaryAxis.Horizontal);
@@ -134,7 +134,9 @@ namespace TrichesDoc.Janelas
             _janela.SizeChanged += AoFechar;
             _janela.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(AoRolar), true);
             _botao.LostKeyboardFocus += AoFechar;
+            _botao.IsVisibleChanged += AoMudarVisibilidade;
             _botao.Unloaded += AoFechar;
+            _janela.Closed += AoFechar;
             _botao.Foreground = Cor(_cor ?? "Azul", SystemColors.HighlightBrush);
             _botao.Background = Cor("Realce", SystemColors.ControlBrush);
             _popup.IsOpen = true;
@@ -157,6 +159,11 @@ namespace TrichesDoc.Janelas
             if (e.VerticalChange != 0 || e.HorizontalChange != 0) Fechar();
         }
 
+        private void AoMudarVisibilidade(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!_botao.IsVisible) Fechar();
+        }
+
         private void AoFechar(object sender, EventArgs e) => Fechar();
 
         private void Fechar()
@@ -167,8 +174,10 @@ namespace TrichesDoc.Janelas
             _janela.Deactivated -= AoFechar;
             _janela.LocationChanged -= AoFechar;
             _janela.SizeChanged -= AoFechar;
+            _janela.Closed -= AoFechar;
             _janela.RemoveHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(AoRolar));
             _botao.LostKeyboardFocus -= AoFechar;
+            _botao.IsVisibleChanged -= AoMudarVisibilidade;
             _botao.Unloaded -= AoFechar;
             _botao.Background = Brushes.Transparent;
             RestaurarCor();

@@ -122,6 +122,12 @@ namespace TrichesDoc.Core.Plotagem
             new[] { LocalInterno, Endereco, SegundaLinhaEndereco, CaixaPostal, Cidade, Estado, CodigoPostal, Pais }
                 .Where(linha => !string.IsNullOrWhiteSpace(linha)));
 
+        internal bool TemAlteracaoEndereco =>
+            EnderecoDoLote.Length > 0 ||
+            !string.IsNullOrWhiteSpace(FinalidadeEndereco) ||
+            !string.IsNullOrWhiteSpace(FinalidadePersonalizada) ||
+            !string.IsNullOrWhiteSpace(DescricaoEndereco);
+
         public void Validar(bool conferirArquivos = true)
         {
             if (!Enum.IsDefined(typeof(FormatoIfc), Formato) || LimitesEspaco < 0 || LimitesEspaco > 2 ||

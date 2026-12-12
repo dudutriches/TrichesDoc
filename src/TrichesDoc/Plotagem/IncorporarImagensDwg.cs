@@ -147,6 +147,12 @@ namespace TrichesDoc.Plotagem
                     if (_processo.WaitForExit(75))
                     {
                         if (File.Exists(recibo)) break;
+                        _processo.WaitForExit();
+                        if (_processo.ExitCode == 0 && _sequencia > 1)
+                        {
+                            Encerrar();
+                            return new[] { "SESSAO_PERDIDA", "A sessão ociosa do AutoCAD encerrou antes de receber o desenho." };
+                        }
                         throw new IOException($"O AutoCAD encerrou sem confirmar a incorporação (código {_processo.ExitCode}).");
                     }
                     if (tempo.Elapsed > TimeSpan.FromMinutes(5))
@@ -173,7 +179,12 @@ namespace TrichesDoc.Plotagem
             if (_trabalho == null) return;
             try
             {
-                if (_processo == null || _processo.HasExited) return;
+                if (_processo == null) return;
+                if (_processo.HasExited)
+                {
+                    _processo.WaitForExit();
+                    return;
+                }
                 try { File.WriteAllText(Path.Combine(_trabalho, "fim"), ""); }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {

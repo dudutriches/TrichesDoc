@@ -149,12 +149,12 @@ namespace TrichesDoc.Janelas
             CoreWebView2 core = _web.CoreWebView2;
 #if !DEBUG
             core.Settings.AreDevToolsEnabled = false;
-#endif
             core.Settings.AreDefaultContextMenusEnabled = false;
-            core.Settings.IsStatusBarEnabled = false;
-            core.Settings.IsZoomControlEnabled = false;
             // F5/Ctrl+R recarregariam a página com a carga inicial antiga; impressão, busca e zoom também ficam desligados.
             core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+#endif
+            core.Settings.IsStatusBarEnabled = false;
+            core.Settings.IsZoomControlEnabled = false;
             core.SetVirtualHostNameToFolderMapping(Host, Path.Combine(_pastaVersao, "ui"), CoreWebView2HostResourceAccessKind.Allow);
             core.NavigationStarting += (s, e) =>
             {
@@ -165,12 +165,20 @@ namespace TrichesDoc.Janelas
             core.NewWindowRequested += (s, e) => e.Handled = true;
             core.WebMessageReceived += AoReceberMensagem;
             if (AoFalharAoAbrir != null)
+            {
+                bool carregada = false;
                 core.NavigationCompleted += (s, e) =>
                 {
-                    if (!e.IsSuccess || e.HttpStatusCode >= 400)
-                        AgendarFalhaDeAbertura(new InvalidOperationException("Falha ao carregar " + _paginaRelativa +
-                            " no WebView2. HTTP " + e.HttpStatusCode + " (" + e.WebErrorStatus + ")."));
+                    if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled || carregada) return;
+                    if (e.IsSuccess && e.HttpStatusCode < 400)
+                    {
+                        carregada = true;
+                        return;
+                    }
+                    AgendarFalhaDeAbertura(new InvalidOperationException("Falha ao carregar " + _paginaRelativa +
+                        " no WebView2. HTTP " + e.HttpStatusCode + " (" + e.WebErrorStatus + ")."));
                 };
+            }
             try
             {
                 // As versões usam a mesma origem. Limpar uma vez por perfil ao iniciar a sessão.
@@ -223,6 +231,7 @@ namespace TrichesDoc.Janelas
 
         private void AgendarFalhaDeAbertura(Exception ex)
         {
+            if (_mensagens.Fechada) return;
             Log.Erro("Falha ao iniciar o WebView2.", ex);
             // Fecha fora da notificação de abertura ou navegação do WebView.
             _ = Dispatcher.BeginInvoke(new Action(() => FecharComFalha()));

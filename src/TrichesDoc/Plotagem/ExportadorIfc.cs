@@ -166,8 +166,17 @@ namespace TrichesDoc.Plotagem
                         }
                         if (vinculos.Count > 0)
                         {
-                            opcoes.AddOption("ExportingLinks", bool.TrueString);
-                            new ExportadorIfc().ExportLinkedDocuments(doc, Path.Combine(pasta, arquivo), vinculos, opcoes);
+                            c.VisibleElementsOfCurrentView = false;
+                            c.ActiveViewId = -1;
+                            using (var opcoesVinculos = new IFCExportOptions())
+                            {
+                                c.UpdateOptions(opcoesVinculos, ElementId.InvalidElementId);
+                                opcoesVinculos.FilterViewId = ElementId.InvalidElementId;
+                                opcoesVinculos.AddOption("VisibleElementsOfCurrentView", bool.FalseString);
+                                opcoesVinculos.AddOption("ActiveViewId", "-1");
+                                opcoesVinculos.AddOption("ExportingLinks", bool.TrueString);
+                                new ExportadorIfc().ExportLinkedDocuments(doc, Path.Combine(pasta, arquivo), vinculos, opcoesVinculos);
+                            }
                             var gerados = new DirectoryInfo(pasta).GetFiles()
                                 .Where(f => string.Equals(f.Extension, r.Extensao, StringComparison.OrdinalIgnoreCase)).ToList();
                             if (gerados.Count != vinculos.Count + 1 || gerados.Any(f => f.Length == 0))
@@ -248,8 +257,18 @@ namespace TrichesDoc.Plotagem
                 foreach (RevitLinkInstance v in coletor.OfClass(typeof(RevitLinkInstance)))
                 {
                     if (v.GetLinkDocument() == null) continue;
+                    var tr = v.GetTransform();
+                    if (!tr.IsConformal || tr.HasReflection || Math.Abs(tr.Scale - 1.0) > 1e-6)
+                    {
+                        Log.Info("Plotter: vínculo IFC ignorado por transformação incompatível: " + v.Name);
+                        continue;
+                    }
                     string guid = v.get_Parameter(BuiltInParameter.IFC_GUID)?.AsString();
-                    if (string.IsNullOrWhiteSpace(guid)) throw new IOException("O exportador IFC não identificou o vínculo " + v.Name + ".");
+                    if (string.IsNullOrWhiteSpace(guid))
+                    {
+                        Log.Info("Plotter: vínculo IFC ignorado por não ter sido incluído na exportação principal: " + v.Name);
+                        continue;
+                    }
                     while (!usados.Add(guid)) guid += "-";
                     ids.Add(v.Id, guid);
                 }
@@ -273,9 +292,7 @@ namespace TrichesDoc.Plotagem
             var dadosEndereco = new IFCAddress();
             bool temEndereco = dadosEndereco.GetSavedAddress(doc, out IFCAddressItem itemEndereco);
             var endereco = itemEndereco ?? c.ProjectAddress ?? new IFCAddressItem();
-            if (new[] { r.Endereco, r.Cidade, r.Estado, r.Pais, r.CodigoPostal, r.SegundaLinhaEndereco,
-                        r.FinalidadeEndereco, r.FinalidadePersonalizada, r.DescricaoEndereco, r.CaixaPostal, r.LocalInterno }
-                .Any(x => !string.IsNullOrWhiteSpace(x)))
+            if (r.EnderecoDoLote.Length > 0)
             {
                 endereco.AddressLine1 = r.Endereco;
                 endereco.AddressLine2 = r.SegundaLinhaEndereco;
@@ -283,11 +300,20 @@ namespace TrichesDoc.Plotagem
                 endereco.RegionOrState = r.Estado;
                 endereco.Country = r.Pais;
                 endereco.PostalCode = r.CodigoPostal;
-                endereco.Purpose = r.FinalidadeEndereco;
-                endereco.UserDefinedPurpose = r.FinalidadePersonalizada;
-                endereco.Description = r.DescricaoEndereco;
                 endereco.InternalLocation = r.LocalInterno;
                 endereco.POBox = r.CaixaPostal;
+                temEndereco = true;
+            }
+            if (!string.IsNullOrWhiteSpace(r.FinalidadeEndereco))
+            {
+                endereco.Purpose = r.FinalidadeEndereco;
+                endereco.UserDefinedPurpose = string.Equals(r.FinalidadeEndereco, "USERDEFINED", StringComparison.OrdinalIgnoreCase)
+                    ? r.FinalidadePersonalizada : null;
+                temEndereco = true;
+            }
+            if (!string.IsNullOrWhiteSpace(r.DescricaoEndereco))
+            {
+                endereco.Description = r.DescricaoEndereco;
                 temEndereco = true;
             }
             if (temEndereco)

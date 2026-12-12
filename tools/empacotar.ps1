@@ -10,15 +10,16 @@ if (-not $Destino) {
     if ($ano -notmatch '\A20[0-9]{2}\z') { throw 'RevitYear invalido em Directory.Build.props.' }
     $Destino = Join-Path $raiz "artifacts/TrichesDoc-Revit$ano.zip"
 }
-$Destino = [IO.Path]::GetFullPath($Destino)
+$Destino = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destino)
 $pastaDestino = [IO.Path]::GetDirectoryName($Destino)
 [IO.Directory]::CreateDirectory($pastaDestino) | Out-Null
+
+$saida = Join-Path $raiz 'src/TrichesDoc/bin/Release/net48'
+if (Test-Path -LiteralPath $saida) { Remove-Item -LiteralPath $saida -Recurse -Force }
 
 $projeto = Join-Path $raiz 'src/TrichesDoc/TrichesDoc.csproj'
 & $DotNet build $projeto --configuration Release
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar TrichesDoc.' }
-
-$saida = Join-Path $raiz 'src/TrichesDoc/bin/Release/net48'
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $temporario = Join-Path $pastaDestino ([guid]::NewGuid().ToString('N') + '.zip')

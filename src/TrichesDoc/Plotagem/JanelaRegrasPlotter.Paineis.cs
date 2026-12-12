@@ -64,10 +64,20 @@ namespace TrichesDoc.Plotagem
         {
             var dwg = _regras.Dwg;
             var opcoes = new[] { OpcaoDwg.Automatica }.Concat(OpcaoDwg.Listar(_presetsDwg)).ToList();
-            var inicial = opcoes.FirstOrDefault(o => o.CoresDaVista == dwg.CoresDaVista &&
-                string.Equals(o.Preset, dwg.Selecao.Preset, StringComparison.OrdinalIgnoreCase));
+            var selecao = dwg.Selecao;
+            var inicial = opcoes.FirstOrDefault(o => o.CoresDaVista == selecao.CoresDaVista &&
+                string.Equals(o.Preset, selecao.Preset, StringComparison.OrdinalIgnoreCase));
+            bool ausente = !selecao.CoresDaVista && !string.IsNullOrEmpty(selecao.Preset) &&
+                !string.Equals(inicial.Preset, selecao.Preset, StringComparison.OrdinalIgnoreCase);
+            if (ausente)
+            {
+                inicial = selecao;
+                opcoes.Insert(1, inicial);
+            }
             form.Titulo("Exportação DWG");
-            form.Escolha("Configuração DWG", opcoes, inicial, valor => dwg.Selecao = valor, ajuda: AjudaPlotter.Dwg(new Button()));
+            form.Escolha("Configuração DWG", opcoes, inicial, valor => dwg.Selecao = valor,
+                rotulo: valor => ausente && valor.Equals(inicial) ? valor + " (ausente neste projeto)" : valor.ToString(),
+                ajuda: AjudaPlotter.Dwg(new Button()));
             form.Opcao("Mesclar vistas e vínculos no DWG",dwg.MesclarVistas,valor => dwg.MesclarVistas = valor,
                 AjudaPlotter.Mesclar(new Button()));
             form.Opcao("Incorporar imagens de pranchas e selos (AutoCAD 2023)",dwg.IncorporarImagens,valor => dwg.IncorporarImagens = valor,
@@ -131,19 +141,25 @@ namespace TrichesDoc.Plotagem
         {
             var ifc = _regras.Ifc;
             form.Titulo("Modelo IFC");
-            if (_presetsIfc.Count != 0)
+            if (_presetsIfc.Count != 0 || !string.IsNullOrWhiteSpace(ifc.NomeConfiguracao))
             {
-                var nomes = new string[] { null }.Concat(_presetsIfc.Keys.OrderBy(n => n));
+                var nomes = new string[] { null }.Concat(_presetsIfc.Keys.OrderBy(n => n)).ToList();
                 var inicial = _presetsIfc.Keys.FirstOrDefault(nome =>
                     string.Equals(nome, ifc.NomeConfiguracao, StringComparison.OrdinalIgnoreCase));
+                if (inicial == null && !string.IsNullOrWhiteSpace(ifc.NomeConfiguracao))
+                {
+                    inicial = ifc.NomeConfiguracao;
+                    nomes.Insert(1, inicial);
+                }
                 form.Escolha("Configuração de exportação",nomes,inicial,valor =>
                 {
                     if (valor == null) { ifc.NomeConfiguracao = null; return; }
-                    _regras.Ifc = _presetsIfc[valor].Copiar();
+                    if (!_presetsIfc.TryGetValue(valor, out var preset)) { ifc.NomeConfiguracao = valor; return; }
+                    _regras.Ifc = preset.Copiar();
                     _regras.Ifc.NomeConfiguracao = valor;
                     ConstruirPagina(FormatoPlotagem.Ifc);
                     MostrarFormato(FormatoPlotagem.Ifc);
-                },valor => valor ?? "Personalizada");
+                },valor => valor == null ? "Personalizada" : _presetsIfc.ContainsKey(valor) ? valor : valor + " (ausente neste projeto)");
             }
             var versao = form.Escolha("Versão",Enum.GetNames(typeof(IFCVersion)),ifc.Versao,valor => ifc.Versao = valor,
                 valor => valor == "Default" ? "Padrão do Revit" : valor);

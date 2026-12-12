@@ -25,6 +25,16 @@ function Rodar([string]$Programa) {
     $processo = Start-Process -FilePath $Programa -ArgumentList ('/S /TESTE="' + $perfil + '"') -Wait -PassThru -WindowStyle Hidden
     return $processo.ExitCode
 }
+function Desinstalar([string]$Programa) {
+    $copiaLocal = Join-Path $perfil ('desinstalar-' + [guid]::NewGuid().ToString('N') + '.exe')
+    [IO.File]::Copy($Programa, $copiaLocal)
+    try {
+        $p = Start-Process -FilePath $copiaLocal -ArgumentList ('/S /TESTE="' + $perfil + '" _?=' + $perfil) -Wait -PassThru -WindowStyle Hidden
+        return $p.ExitCode
+    } finally {
+        if ([IO.File]::Exists($copiaLocal)) { [IO.File]::Delete($copiaLocal) }
+    }
+}
 function Validar([bool]$Condicao, [string]$Erro) { if (!$Condicao) { throw "$Erro ($perfil)" } }
 
 function Testar-PacoteInstalado([string]$Pasta) {
@@ -69,7 +79,7 @@ Validar ([Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString() -eq
 if ($Pacote) { Testar-PacoteInstalado (Split-Path -Parent $dll) }
 Validar ((Rodar $exe) -eq 0) 'Reinstalacao falhou'
 Validar ((Get-FileHash -LiteralPath $dll).Hash -eq $hash) 'A reinstalacao alterou o binario'
-Validar ((Rodar $desinstalador) -eq 0 -and !(Test-Path -LiteralPath $manifesto) -and !(Test-Path -LiteralPath $dll)) 'Desinstalacao falhou'
+Validar ((Desinstalar $desinstalador) -eq 0 -and !(Test-Path -LiteralPath $manifesto) -and !(Test-Path -LiteralPath $dll)) 'Desinstalacao falhou'
 Validar ([IO.File]::ReadAllText($outro) -ceq '<RevitAddIns/>') 'O suplemento vizinho foi alterado'
 
 # A numeracao oficial comecou em 1.0.0 depois da distribuicao de teste 1.2.2.
@@ -101,8 +111,11 @@ try {
     $argsRemocao = '/S /TESTE="' + $perfil + '" _?=' + $perfil
     $p = Start-Process -FilePath $copia -ArgumentList $argsRemocao -Wait -PassThru -WindowStyle Hidden
     Validar ($p.ExitCode -ne 0 -and (Test-Path -LiteralPath $desinstalador)) 'Erro de exclusao do desinstalador ignorado'
-} finally { $trava.Dispose() }
-Validar ((Rodar $desinstalador) -eq 0 -and !(Test-Path -LiteralPath $dll)) 'Remocao apos migracao falhou'
+} finally {
+    $trava.Dispose()
+    if ([IO.File]::Exists($copia)) { [IO.File]::Delete($copia) }
+}
+Validar ((Desinstalar $desinstalador) -eq 0 -and !(Test-Path -LiteralPath $dll)) 'Remocao apos migracao falhou'
 Validar (!(Test-Path -LiteralPath $desinstalador)) 'Desinstalador nao foi removido na repeticao'
 Validar ([IO.File]::ReadAllText($extra) -ceq 'conservar') 'Arquivo extra removido'
 
