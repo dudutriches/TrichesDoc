@@ -1,6 +1,13 @@
 # Histórico do TrichesDoc
 
-O plugin e os instaladores mantêm a versão interna **1.0.0**. A tag do GitHub identifica o conteúdo de cada distribuição para Revit 2023.
+## [1.0.1 estável](https://github.com/dudutriches/TrichesDoc/releases/tag/v1.0.1)
+
+A versão 1.0.1 reúne as melhorias das prévias dos PRs #9 e #15. Para atualizar a versão 1.0.0, feche o Revit 2023 e execute o novo instalador com a mesma conta do Windows.
+
+- **Plotter** — Exportação de IFC, imagem e Excel, perfis de nomenclatura, regras por formato, totais por tipo de arquivo e destaque dos itens concluídos.
+- **DWG** — Opção manual de cores RGB para preservar os filtros da vista e nova tentativa de incorporação de imagens se o AutoCAD perder a conexão.
+- **Detalhamento** — A prévia destaca pendências e permite expandir a lista de itens ignorados.
+- **Ajuda** — As janelas da Plotter e do Detalhamento oferecem 15 dicas de uso pelo ícone **ⓘ**.
 
 ## [Prévia do PR #15](https://github.com/dudutriches/TrichesDoc/releases/tag/previa-pr-15)
 

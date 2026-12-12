@@ -1,4 +1,4 @@
-# Plotter do TrichesDoc 1.0.0
+# Plotter do TrichesDoc 1.0.1
 
 Na versão ampliada da janela, **Configurações** fica no cabeçalho ao lado do tema. **Salvar** grava as regras e os perfis do usuário para os próximos projetos. As opções da sessão ficam disponíveis nas quatro etapas até fechar a janela.
 

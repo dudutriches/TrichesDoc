@@ -4,17 +4,13 @@ Add-in da Triches Engenharia para **Autodesk Revit 2023**, com aba própria para
 
 ## Instalar no Revit 2023
 
-Os instaladores usam a versão interna **1.0.0**. Para usar as dicas da Plotter e do Detalhamento, escolha a **prévia do PR #15**.
+**[Baixar TrichesDoc 1.0.1 para Revit 2023 · Windows x64](https://github.com/dudutriches/TrichesDoc/releases/download/v1.0.1/TrichesDoc-1.0.1-Revit2023-x64.exe)**
 
-| Publicação | Recursos incluídos |
-|---|---|
-| [1.0.0 estável](https://github.com/dudutriches/TrichesDoc/releases/tag/v1.0.0) | PDF e DWG, com nomenclatura de pranchas e imagens incorporadas |
-| [Prévia do PR #15](https://github.com/dudutriches/TrichesDoc/releases/tag/previa-pr-15) | Recursos da prévia anterior, ajuda contextual na Plotter e no Detalhamento, cores da vista em RGB no DWG e melhorias na exportação para Excel |
-| [Prévia do PR #9](https://github.com/dudutriches/TrichesDoc/releases/tag/previa-pr-9) | Inclui também IFC, imagem, Excel, perfis de nome e conferência das saídas por formato |
+Feche o Revit, execute **TrichesDoc-1.0.1-Revit2023-x64.exe** e abra o Revit 2023 novamente. Se você já usa a versão 1.0.0, pode instalar por cima com a mesma conta do Windows. A aba **TrichesDoc** carrega na próxima abertura. Se faltar o Microsoft Edge WebView2, o instalador precisa de internet para obtê-lo.
 
-Feche o Revit e execute **TrichesDoc-1.0.0-Revit2023-x64.exe**. A aba **TrichesDoc** carrega na próxima abertura do Revit 2023 para o usuário atual. Se o Microsoft Edge WebView2 estiver ausente, o instalador precisa de internet para obtê-lo. Cada publicação inclui o arquivo `SHA256SUMS.txt` para conferir o download.
+A versão 1.0.1 inclui as dicas **ⓘ** da Plotter e do Detalhamento. Na Plotter, use **Configuração DWG → Cores da vista (RGB)** para preservar as cores dos filtros em projetos de PPCI. A seleção automática continua preferindo o Padrão UnMEP.
 
-Consulte o [histórico de mudanças](CHANGELOG.md) para comparar as publicações.
+Consulte a [publicação no GitHub](https://github.com/dudutriches/TrichesDoc/releases/tag/v1.0.1) para conferir o arquivo `SHA256SUMS.txt` ou veja o [histórico de mudanças](CHANGELOG.md) para comparar as versões.
 
 ## Detalhar uma planta
 
@@ -22,7 +18,7 @@ Em uma planta editável, abra **TrichesDoc → Detalhamento → Detalhar Automá
 
 ## Exportar com a Plotter
 
-Abra **TrichesDoc → Exportação → Plotter**. O passo a passo a seguir descreve a Plotter ampliada disponível desde a prévia do PR #9.
+Abra **TrichesDoc → Exportação → Plotter** e siga as quatro etapas.
 
 1. **Formatos.** Selecione PDF, DWG, IFC, imagem ou Excel. O fundo e o ícone assumem a cor do formato escolhido. Em **Configurações → Regras de exportação**, defina as opções que quer reutilizar e clique em **Salvar**. As escolhas rápidas de PDF e DWG na tela de formatos valem para o lote.
 2. **Conteúdo.** Marque as folhas, vistas e tabelas. Use a busca e **Filtrar tipos** para reduzir a lista. As colunas de formato permitem escolher saídas diferentes por item. Para exportar o modelo completo em IFC, marque **IFC do projeto**.
@@ -54,7 +50,7 @@ Para gerar o executável de distribuição, use o NSIS 3 e o Evergreen Bootstrap
 
 ```powershell
 .\tools\distribuicao\gerar-instalador.ps1 -Pacote .\artifacts\TrichesDoc-Revit2023.zip -WebView2 .\MicrosoftEdgeWebview2Setup.exe
-.\tests\distribuicao\testar-instalador.ps1 -Exe .\artifacts\distribuicao\TrichesDoc-1.0.0-Revit2023-x64.exe -Pacote .\artifacts\TrichesDoc-Revit2023.zip
+.\tests\distribuicao\testar-instalador.ps1 -Exe .\artifacts\distribuicao\TrichesDoc-1.0.1-Revit2023-x64.exe -Pacote .\artifacts\TrichesDoc-Revit2023.zip
 ```
 
 O segundo comando confere o SHA-256, compara os arquivos instalados com o ZIP e testa instalação, reinstalação, migração, reversão de falhas e remoção em um perfil temporário. O ensaio preserva o perfil real de suplementos.
