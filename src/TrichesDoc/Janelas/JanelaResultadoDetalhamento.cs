@@ -11,6 +11,7 @@ using TrichesDoc.Core.Config;
 using TrichesDoc.Core.Documentacao;
 using TrichesDoc.Core.Infra;
 using TrichesDoc.Core.Servicos;
+using TrichesDoc.Revit;
 using TrichesDoc.Revit.Documentacao;
 using UIDocument = Autodesk.Revit.UI.UIDocument;
 
@@ -166,7 +167,7 @@ namespace TrichesDoc.Janelas
         {
             try
             {
-                ElementId elemento = DetalhamentoId.DeValor(id);
+                ElementId elemento = ElementIdCompat.DeValor(id);
                 if (uidoc.Document.GetElement(elemento) == null)
                     return ResultadoOperacao.Falha("O elemento não está mais disponível no modelo.");
                 uidoc.Selection.SetElementIds(new List<ElementId> { elemento });

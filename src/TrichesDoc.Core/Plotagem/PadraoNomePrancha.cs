@@ -1,7 +1,7 @@
 using System;
 using System.Text.RegularExpressions;
 
-namespace TrichesDoc.Plotagem
+namespace TrichesDoc.Core.Plotagem
 {
     internal static class PadraoNomePrancha
     {

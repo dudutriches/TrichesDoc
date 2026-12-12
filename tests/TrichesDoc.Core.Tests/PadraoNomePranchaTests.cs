@@ -1,5 +1,5 @@
 using System;
-using TrichesDoc.Plotagem;
+using TrichesDoc.Core.Plotagem;
 using Xunit;
 
 namespace TrichesDoc.Core.Tests

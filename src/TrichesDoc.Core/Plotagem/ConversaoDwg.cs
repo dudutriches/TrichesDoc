@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using TrichesDoc.Core.Infra;
 
-namespace TrichesDoc.Plotagem
+namespace TrichesDoc.Core.Plotagem
 {
     internal static class ConversaoDwg
     {

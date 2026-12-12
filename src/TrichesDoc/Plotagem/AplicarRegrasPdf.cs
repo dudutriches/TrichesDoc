@@ -1,5 +1,6 @@
 using System;
 using Autodesk.Revit.DB;
+using TrichesDoc.Core.Plotagem;
 
 namespace TrichesDoc.Plotagem
 {

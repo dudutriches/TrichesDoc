@@ -5,8 +5,9 @@ $temporaria = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
 $pasta = Join-Path $temporaria ('trichesdoc-ci-' + [guid]::NewGuid().ToString('N'))
 $perfil = Join-Path $pasta ('trichesdoc-teste-' + [guid]::NewGuid().ToString('N'))
 $scriptManutencao = Join-Path $pasta 'Manutencao.ps1'
-$manifesto = Join-Path $perfil 'Autodesk\Revit\Addins\2023\TrichesDoc.addin'
-$versao = ([xml][IO.File]::ReadAllText((Join-Path $tools '../Directory.Build.props'))).Project.PropertyGroup.Version
+$props = ([xml][IO.File]::ReadAllText((Join-Path $tools '../Directory.Build.props'))).Project.PropertyGroup
+$ano = $props.RevitYear
+$manifesto = Join-Path $perfil "Autodesk\Revit\Addins\$ano\TrichesDoc.addin"
 
 try {
     [void][IO.Directory]::CreateDirectory($perfil)
@@ -18,16 +19,16 @@ try {
         [IO.File]::WriteAllText($arquivo, $nome)
         @{ caminho = $nome; sha256 = (Get-FileHash -LiteralPath $arquivo).Hash }
     }
-    @{ versao = $versao; arquivos = $arquivos } | ConvertTo-Json -Depth 4 |
+    @{ versao = $props.Version; arquivos = $arquivos } | ConvertTo-Json -Depth 4 |
         Set-Content -LiteralPath (Join-Path $pasta 'pacote.json') -Encoding UTF8
 
-    & $scriptManutencao -Operacao Instalar -PerfilTeste $perfil
+    & $scriptManutencao -RevitYear $ano -Operacao Instalar -PerfilTeste $perfil
     $relativo = ([xml][IO.File]::ReadAllText($manifesto)).RevitAddIns.AddIn.Assembly
     $dll = Join-Path (Split-Path -Parent $manifesto) $relativo
     if ([IO.File]::ReadAllText($dll) -cne 'TrichesDoc.dll') { throw 'Manifesto aponta para a DLL errada.' }
     [IO.File]::WriteAllText($dll, 'conteudo alterado')
     try {
-        & $scriptManutencao -Operacao Desinstalar -PerfilTeste $perfil
+        & $scriptManutencao -RevitYear $ano -Operacao Desinstalar -PerfilTeste $perfil
         throw 'Desinstalacao aceitou uma DLL modificada.'
     } catch {
         if ($_.Exception.Message -notlike 'Arquivo modificado,*') { throw }
@@ -36,7 +37,7 @@ try {
         throw 'A recusa em desinstalar alterou a instalacao.'
     }
     [IO.File]::WriteAllText($dll, 'TrichesDoc.dll')
-    & $scriptManutencao -Operacao Desinstalar -PerfilTeste $perfil
+    & $scriptManutencao -RevitYear $ano -Operacao Desinstalar -PerfilTeste $perfil
     if ((Test-Path -LiteralPath $manifesto) -or (Test-Path -LiteralPath $dll)) { throw 'Desinstalacao incompleta.' }
     'Instalacao, protecao de arquivos alterados e desinstalacao verificadas em perfil temporario.'
 } finally {

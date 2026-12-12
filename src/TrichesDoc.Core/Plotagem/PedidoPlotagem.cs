@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace TrichesDoc.Plotagem
+namespace TrichesDoc.Core.Plotagem
 {
     [Flags]
     internal enum FormatoPlotagem { Nenhum = 0, Pdf = 1, Dwg = 2, Ifc = 4, Imagem = 8, Excel = 16 }
@@ -54,7 +54,7 @@ namespace TrichesDoc.Plotagem
         public bool CombinarPdf { get; set; }
         public bool PdfIndividualTambem { get; set; }
         public bool MesclarDwg { get; set; }
-        public string ConfiguracaoDwg { get; set; }
+        public OpcaoDwg ConfiguracaoDwg { get; set; } = OpcaoDwg.Revit;
         public string Pasta { get; set; }
         public string NomePdf { get; set; }
         public RegrasPlotter Regras { get; set; } = new RegrasPlotter();

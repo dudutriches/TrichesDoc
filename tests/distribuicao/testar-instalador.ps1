@@ -13,9 +13,11 @@ if ($Pacote) {
     if ([IO.File]::ReadAllText($somas).Trim() -ne $esperada) { throw 'SHA256SUMS.txt difere do instalador.' }
 }
 $perfil = [IO.Directory]::CreateDirectory((Join-Path $PastaEnsaio ('trichesdoc-teste-' + [guid]::NewGuid().ToString('N')))).FullName
-$addins = [IO.Directory]::CreateDirectory((Join-Path $perfil 'Autodesk\Revit\Addins\2023')).FullName
+$ano = ([xml][IO.File]::ReadAllText((Join-Path $PSScriptRoot '../../Directory.Build.props'))).Project.PropertyGroup.RevitYear
+if ($ano -notmatch '\A20[0-9]{2}\z') { throw 'RevitYear invalido em Directory.Build.props.' }
+$addins = [IO.Directory]::CreateDirectory((Join-Path $perfil "Autodesk\Revit\Addins\$ano")).FullName
 $manifesto = Join-Path $addins 'TrichesDoc.addin'
-$desinstalador = Join-Path $perfil 'Instalador-Revit2023\Desinstalar.exe'
+$desinstalador = Join-Path $perfil "Instalador-Revit$ano\Desinstalar.exe"
 $outro = Join-Path $addins 'Vizinho.addin'
 [IO.File]::WriteAllText($outro, '<RevitAddIns/>')
 

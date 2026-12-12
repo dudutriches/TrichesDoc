@@ -27,7 +27,7 @@ namespace TrichesDoc.Revit.Documentacao
                 var resultado = new ColetaDetalhamento();
                 var duvidosas = new HashSet<long>();
                 LerExistentes(doc, vista, resultado, duvidosas);
-                var selecionados = idsSelecionados == null ? null : new HashSet<long>(idsSelecionados.Select(DetalhamentoId.Valor));
+                var selecionados = idsSelecionados == null ? null : new HashSet<long>(idsSelecionados.Select(ElementIdCompat.Valor));
                 var visitados = new HashSet<long>();
                 var tubos = new List<Pipe>();
                 var trechosCurtos = new Dictionary<long, (HashSet<long> Curtos, HashSet<long> Longos)>();
@@ -40,7 +40,7 @@ namespace TrichesDoc.Revit.Documentacao
                     var hospedeiros = coletor.WhereElementIsNotElementType().WherePasses(new ElementMulticategoryFilter(categorias));
                     foreach (var elemento in Limitar(hospedeiros, MaximoHospedeirosVisiveis, "hospedeiros na vista"))
                     {
-                        var id = DetalhamentoId.Valor(elemento.Id);
+                        var id = ElementIdCompat.Valor(elemento.Id);
                         var categoria = Categoria(elemento);
                         if (categoria == null) continue;
                         var noEscopo = selecionados == null || selecionados.Contains(id);
@@ -159,7 +159,7 @@ namespace TrichesDoc.Revit.Documentacao
         }
 
         internal static HashSet<long> IdsVistasProprietarias(View vista) => new HashSet<long>(
-            DetalhamentoFrame.OwnerIds((ViewPlan)vista).Select(DetalhamentoId.Valor));
+            DetalhamentoFrame.OwnerIds((ViewPlan)vista).Select(ElementIdCompat.Valor));
 
         private static string Continuidade(List<XYZ> pontos, DetalhamentoFrame quadro, (double Min, double Max) faixa)
         {
@@ -186,7 +186,7 @@ namespace TrichesDoc.Revit.Documentacao
             {
                 using (var coletor = new FilteredElementCollector(doc))
                 {
-                    var elementos = coletor.OfClass(typeof(IndependentTag)).OwnedByView(DetalhamentoId.DeValor(owner))
+                    var elementos = coletor.OfClass(typeof(IndependentTag)).OwnedByView(ElementIdCompat.DeValor(owner))
                         .WhereElementIsNotElementType().Cast<IndependentTag>();
                     foreach (var tag in Limitar(elementos, MaximoTagsExistentes, "tags existentes"))
                     {
@@ -194,7 +194,7 @@ namespace TrichesDoc.Revit.Documentacao
                         try { texto = tag.TagText; }
                         catch (Exception) { texto = null; }
                         if (texto != null && string.IsNullOrWhiteSpace(texto)) continue; // Seta sem texto não identifica.
-                        var ids = tag.GetTaggedLocalElementIds().Select(DetalhamentoId.Valor).Where(id => id > 0).ToArray();
+                        var ids = tag.GetTaggedLocalElementIds().Select(ElementIdCompat.Valor).Where(id => id > 0).ToArray();
                         resultado.Existentes.UnionWith(ids);
                         if (texto == null) duvidosas.UnionWith(ids);
                         else if (TiposDetalhamentoPadrao.ExibeDiametro(texto))
@@ -303,7 +303,7 @@ namespace TrichesDoc.Revit.Documentacao
 
         internal static string Categoria(Element elemento)
         {
-            var id = DetalhamentoId.Valor(elemento?.Category?.Id);
+            var id = ElementIdCompat.Valor(elemento?.Category?.Id);
             if (id == (long)BuiltInCategory.OST_PipeCurves) return CategoriasAlvo.Tubulacao;
             return id == (long)BuiltInCategory.OST_Conduit ? CategoriasAlvo.Eletroduto : null;
         }
@@ -339,7 +339,7 @@ namespace TrichesDoc.Revit.Documentacao
         {
             var parametro = elemento.get_Parameter(BuiltInParameter.RBS_PIPING_SYSTEM_TYPE_PARAM);
             var id = parametro != null && parametro.HasValue ? parametro.AsElementId() : null;
-            return DetalhamentoId.Valor(id) > 0 ? doc.GetElement(id) as PipingSystemType : null;
+            return ElementIdCompat.Valor(id) > 0 ? doc.GetElement(id) as PipingSystemType : null;
         }
 
         internal static string NomeDoSistema(Document doc, Element elemento, string categoria, PipingSystemType sistema)

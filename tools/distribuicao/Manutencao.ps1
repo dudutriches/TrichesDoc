@@ -1,6 +1,7 @@
 # Windows PowerShell 5.1. O NSIS extrai os recursos ao lado deste script.
 [CmdletBinding()]
 param(
+    [Parameter(Mandatory)][ValidatePattern('\A20[0-9]{2}\z')][string]$RevitYear,
     [ValidateSet('Instalar','Desinstalar')][string]$Operacao = 'Instalar',
     [string]$PerfilTeste
 )
@@ -44,7 +45,7 @@ function TemWebView2 {
 function PublicarRegistro {
     $chave = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($chaveRemocao)
     try {
-        $chave.SetValue('DisplayName', 'TrichesDoc (Revit 2023)')
+        $chave.SetValue('DisplayName', "TrichesDoc (Revit $RevitYear)")
         $chave.SetValue('DisplayVersion', $pacote.versao)
         $chave.SetValue('Publisher', 'Triches Engenharia')
         $chave.SetValue('UninstallString', ('"' + $desinstalador + '"'))
@@ -81,19 +82,20 @@ function RestaurarRegistro($Anterior) {
 
 $id = '4D38CF44-3A9B-4276-A056-154BA8315F16'
 $perfil = [Environment]::GetFolderPath('ApplicationData')
-$manutencao = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'TrichesDoc\Instalador-Revit2023'
-$chaveRemocao = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\TrichesDoc-Revit2023'
-$comum = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'Autodesk\Revit\Addins\2023'
+$manutencao = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "TrichesDoc\Instalador-Revit$RevitYear"
+$chaveRemocao = "Software\Microsoft\Windows\CurrentVersion\Uninstall\TrichesDoc-Revit$RevitYear"
+$pastaAddins = "Autodesk\Revit\Addins\$RevitYear"
+$comum = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) $pastaAddins
 if ($PerfilTeste) {
     $perfil = [IO.Path]::GetFullPath($PerfilTeste)
     if ([IO.Path]::GetFileName($perfil) -notmatch '^trichesdoc-teste-[a-f0-9]{32}$' -or !(Test-Path -LiteralPath $perfil -PathType Container)) {
         throw 'O ensaio precisa de uma pasta existente trichesdoc-teste- seguida de um GUID.'
     }
     $comum = $null
-    $manutencao = Join-Path $perfil 'Instalador-Revit2023'
+    $manutencao = Join-Path $perfil "Instalador-Revit$RevitYear"
 }
 $desinstalador = Join-Path $manutencao 'Desinstalar.exe'
-$addins = Join-Path $perfil 'Autodesk\Revit\Addins\2023'
+$addins = Join-Path $perfil $pastaAddins
 $manifesto = Join-Path $addins 'TrichesDoc.addin'
 $indice = Join-Path $PSScriptRoot 'pacote.json'
 $pacote = Get-Content -LiteralPath $indice -Raw | ConvertFrom-Json
@@ -109,7 +111,7 @@ foreach ($item in $pacote.arquivos) {
 }
 if (!$nomes.ContainsKey('TrichesDoc.dll') -or !$nomes.ContainsKey('cad\TrichesDoc.Cad.dll')) {throw 'Pacote incompleto.'}
 
-$trava = [Threading.Mutex]::new($false,'Local\TrichesDoc.Instalador.Revit2023')
+$trava = [Threading.Mutex]::new($false,"Local\TrichesDoc.Instalador.Revit$RevitYear")
 $obtida = $false
 $stage = $null
 $temporario = $null

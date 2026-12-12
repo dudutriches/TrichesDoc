@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading;
 using Microsoft.Win32;
 using TrichesDoc.Core.Infra;
+using TrichesDoc.Core.Plotagem;
 
 namespace TrichesDoc.Plotagem
 {

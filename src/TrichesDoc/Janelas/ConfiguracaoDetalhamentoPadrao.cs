@@ -6,6 +6,7 @@ using Autodesk.Revit.DB;
 using Newtonsoft.Json.Linq;
 using TrichesDoc.Core.Config;
 using TrichesDoc.Core.Documentacao;
+using TrichesDoc.Revit;
 using TrichesDoc.Revit.Documentacao;
 
 namespace TrichesDoc.Janelas
@@ -168,7 +169,7 @@ namespace TrichesDoc.Janelas
             }))
         };
 
-        private static string TextoId(ElementId id) => id == null ? null : DetalhamentoId.Valor(id).ToString(CultureInfo.InvariantCulture);
+        private static string TextoId(ElementId id) => id == null ? null : ElementIdCompat.Valor(id).ToString(CultureInfo.InvariantCulture);
 
         private static bool LerNumero(string texto, out double valor) =>
             double.TryParse(texto?.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out valor);

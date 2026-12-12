@@ -7,6 +7,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using Newtonsoft.Json;
 using TrichesDoc.Janelas;
+using TrichesDoc.Core.Plotagem;
 
 namespace TrichesDoc.Plotagem
 {

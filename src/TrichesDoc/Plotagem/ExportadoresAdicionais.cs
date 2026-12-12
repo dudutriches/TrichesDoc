@@ -7,6 +7,8 @@ using System.Runtime.CompilerServices;
 using Autodesk.Revit.DB;
 using Microsoft.VisualBasic.FileIO;
 using TrichesDoc.Core.Infra;
+using TrichesDoc.Revit;
+using TrichesDoc.Core.Plotagem;
 
 namespace TrichesDoc.Plotagem
 {
@@ -82,7 +84,7 @@ namespace TrichesDoc.Plotagem
                         opcoes.FitDirection = regras.Vertical ? FitDirectionType.Vertical : FitDirectionType.Horizontal;
                     }
                     else opcoes.Zoom = regras.Zoom;
-                    opcoes.SetViewsAndSheets(new List<ElementId> { new ElementId(id) });
+                    opcoes.SetViewsAndSheets(new List<ElementId> { ElementIdCompat.DeValor(id) });
                     doc.ExportImage(opcoes);
                 }
                 var arquivos = Directory.GetFiles(pasta);
@@ -111,7 +113,7 @@ namespace TrichesDoc.Plotagem
         internal static string Excel(Document doc, int id, string pastaDestino, string nome, RegrasExcel regras)
         {
             regras.Validar();
-            var tabela = doc.GetElement(new ElementId(id)) as ViewSchedule;
+            var tabela = doc.GetElement(ElementIdCompat.DeValor(id)) as ViewSchedule;
             if (tabela == null || tabela.IsTemplate || tabela.IsTitleblockRevisionSchedule || tabela.IsInternalKeynoteSchedule)
                 throw new ArgumentException("Selecione uma tabela de projeto para exportar em Excel.");
             return ArquivosPlotagem.Exportar(pastaDestino, nome, ".xlsx", pasta =>

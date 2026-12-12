@@ -34,7 +34,10 @@ try {
             throw "Versoes de assembly diferentes no pacote: $rel"
         }
     }
-    $esperada = [string]([xml](Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../Directory.Build.props') -Raw)).Project.PropertyGroup.Version
+    $props = ([xml][IO.File]::ReadAllText((Join-Path $PSScriptRoot '../../Directory.Build.props'))).Project.PropertyGroup
+    $esperada = [string]$props.Version
+    $ano = [string]$props.RevitYear
+    if ($ano -notmatch '\A20[0-9]{2}\z') { throw 'RevitYear invalido em Directory.Build.props.' }
     if ($versao.Revision -ne 0 -or $versao.ToString(3) -ne $esperada) { throw "A versao $versao no ZIP difere de $esperada." }
 
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licencas') -Destination $produto -Recurse
@@ -43,10 +46,10 @@ try {
     })
     [ordered]@{ versao = $esperada; arquivos = $arquivos } | ConvertTo-Json -Depth 4 |
         Set-Content -LiteralPath (Join-Path $stage 'pacote.json') -Encoding UTF8
-    $nome = "TrichesDoc-$esperada-Revit2023-x64.exe"
+    $nome = "TrichesDoc-$esperada-Revit$ano-x64.exe"
     $temporario = Join-Path $stage $nome
     $parametros = @('/V2', "/DPACOTE=$stage", "/DWEBVIEW2=$runtime", "/DSAIDA=$temporario",
-        "/DVERSAO=$esperada", "/DVERSAO_PE=$versao", (Join-Path $PSScriptRoot 'TrichesDoc.nsi'))
+        "/DVERSAO=$esperada", "/DVERSAO_PE=$versao", "/DREVIT_YEAR=$ano", (Join-Path $PSScriptRoot 'TrichesDoc.nsi'))
     & $compilador @parametros
     if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $temporario -PathType Leaf)) { throw "Falha no NSIS: $LASTEXITCODE" }
     $hash = (Get-FileHash -LiteralPath $temporario).Hash.ToLowerInvariant()

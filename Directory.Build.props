@@ -9,7 +9,8 @@
     <Company>Triches Engenharia</Company>
     <Product>TrichesDoc</Product>
     <Version>1.0.0</Version>
-    <RevitDir Condition="'$(RevitDir)' == ''">$(ProgramW6432)\Autodesk\Revit 2023</RevitDir>
+    <RevitYear>2023</RevitYear>
+    <RevitDir Condition="'$(RevitDir)' == ''">$(ProgramW6432)\Autodesk\Revit $(RevitYear)</RevitDir>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />

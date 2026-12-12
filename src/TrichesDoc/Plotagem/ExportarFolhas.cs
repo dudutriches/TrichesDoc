@@ -6,6 +6,8 @@ using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using TrichesDoc.Core.Infra;
+using TrichesDoc.Revit;
+using TrichesDoc.Core.Plotagem;
 
 namespace TrichesDoc.Plotagem
 {
@@ -60,7 +62,7 @@ namespace TrichesDoc.Plotagem
 
         private static List<ItemPlotagem> ListarItens(Document doc)
         {
-            int atual = doc.ActiveView?.Id.IntegerValue ?? -1;
+            long atual = ElementIdCompat.Valor(doc.ActiveView?.Id);
             var itens = new List<ItemPlotagem>();
             using (var coletor = new FilteredElementCollector(doc))
             {
@@ -70,10 +72,11 @@ namespace TrichesDoc.Plotagem
                     var tabela = vista as ViewSchedule;
                     if (vista.IsTemplate || folha?.IsPlaceholder == true || tabela?.IsTitleblockRevisionSchedule == true ||
                         tabela?.IsInternalKeynoteSchedule == true || (tabela == null && !vista.CanBePrinted && !(vista is View3D))) continue;
+                    long id = ElementIdCompat.Valor(vista.Id);
                     itens.Add(new ItemPlotagem
                     {
-                        Id = vista.Id.IntegerValue,
-                        Atual = vista.Id.IntegerValue == atual,
+                        Id = checked((int)id),
+                        Atual = id == atual,
                         Tipo = folha != null ? "Folha" : tabela != null ? "Tabela" : "Vista",
                         TipoVista = folha != null ? "Folha" : tabela != null ? "Tabela" :
                             vista.get_Parameter(BuiltInParameter.VIEW_FAMILY)?.AsValueString() ?? vista.ViewType.ToString(),
@@ -147,7 +150,7 @@ namespace TrichesDoc.Plotagem
         private static string Gerar(Document doc, PedidoPlotagem pedido, SaidaPlotagem saida, IncorporarImagensDwg cad)
         {
             string nome = saida.Nome;
-            var ids = saida.Itens.Select(i => new ElementId(i.Id)).ToList();
+            var ids = saida.Itens.Select(i => ElementIdCompat.DeValor(i.Id)).ToList();
             string arquivo;
             try
             {
@@ -163,11 +166,18 @@ namespace TrichesDoc.Plotagem
                         saida.DwgRecuperado = false;
                         arquivo = ArquivosPlotagem.Exportar(pedido.Pasta, nome, ".dwg", pasta =>
                         {
-                            using (var opcoes = string.IsNullOrEmpty(pedido.ConfiguracaoDwg)
-                                ? new DWGExportOptions() : DWGExportOptions.GetPredefinedOptions(doc, pedido.ConfiguracaoDwg))
+                            var escolha = pedido.ConfiguracaoDwg;
+                            using (var opcoes = string.IsNullOrEmpty(escolha.Preset)
+                                ? new DWGExportOptions() : DWGExportOptions.GetPredefinedOptions(doc, escolha.Preset))
                             {
                                 if (opcoes == null) throw new InvalidOperationException("Configuração DWG indisponível.");
+                                if (escolha.CoresDaVista)
+                                {
+                                    opcoes.Colors = ExportColorMode.TrueColorPerView;
+                                    opcoes.PropOverrides = PropOverrideMode.ByEntity;
+                                }
                                 opcoes.MergedViews = pedido.MesclarDwg;
+                                Log.Info($"Plotter: DWG {nome} · {escolha} · cores={opcoes.Colors} · sobreposições={opcoes.PropOverrides}");
                                 if (!doc.Export(pasta, nome, ids, opcoes)) return false;
                                 if (pedido.Regras.Dwg.IncorporarImagens) saida.DwgRecuperado = cad.Processar(pasta);
                                 return true;

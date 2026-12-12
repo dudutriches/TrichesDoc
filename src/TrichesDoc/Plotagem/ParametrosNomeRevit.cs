@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Autodesk.Revit.DB;
+using TrichesDoc.Revit;
+using TrichesDoc.Core.Plotagem;
 
 namespace TrichesDoc.Plotagem
 {
@@ -24,7 +26,7 @@ namespace TrichesDoc.Plotagem
             else
             {
                 foreach (var item in itens.Where(i => Aplicavel(origem, i)))
-                    Adicionar(_doc.GetElement(new ElementId(item.Id)));
+                    Adicionar(_doc.GetElement(ElementIdCompat.DeValor(item.Id)));
             }
             return _listas[origem] = campos.Values.OrderBy(c => c.Valor, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(c => c.Chave, StringComparer.Ordinal).ToList();
@@ -52,7 +54,7 @@ namespace TrichesDoc.Plotagem
             if (!projeto && !Aplicavel(campo.Tipo, item)) return null;
             var chave = (projeto ? -1 : item.Id, campo.Tipo, campo.Valor, campo.Chave);
             if (_valores.TryGetValue(chave, out string resultado)) return resultado;
-            var elemento = projeto ? _doc.ProjectInformation : _doc.GetElement(new ElementId(item.Id));
+            var elemento = projeto ? _doc.ProjectInformation : _doc.GetElement(ElementIdCompat.DeValor(item.Id));
             var parametro = Buscar(elemento, campo);
             return _valores[chave] = parametro?.HasValue == true ? Texto(parametro) : null;
         }
@@ -64,7 +66,7 @@ namespace TrichesDoc.Plotagem
         private static string ChaveEstavel(Parameter parametro)
         {
             if (parametro.IsShared) return parametro.GUID.ToString("D");
-            int id = parametro.Id.IntegerValue;
+            long id = ElementIdCompat.Valor(parametro.Id);
             return id < 0 ? id.ToString(CultureInfo.InvariantCulture) : null;
         }
 
@@ -87,7 +89,7 @@ namespace TrichesDoc.Plotagem
             {
                 case StorageType.ElementId:
                     var id = parametro.AsElementId();
-                    return id.IntegerValue > 0 ? _doc.GetElement(id)?.Name : null;
+                    return ElementIdCompat.Valor(id) > 0 ? _doc.GetElement(id)?.Name : null;
                 case StorageType.Integer: return parametro.AsInteger().ToString(CultureInfo.CurrentCulture);
                 case StorageType.Double: return parametro.AsDouble().ToString(CultureInfo.CurrentCulture);
                 default: return null;

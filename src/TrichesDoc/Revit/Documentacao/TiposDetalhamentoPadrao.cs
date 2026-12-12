@@ -36,7 +36,7 @@ namespace TrichesDoc.Revit.Documentacao
                         Descida = Direcao(symbol, Descida)
                     }).OrderBy(tipo => tipo.Familia, StringComparer.Ordinal)
                     .ThenBy(tipo => tipo.Nome, StringComparer.Ordinal)
-                    .ThenBy(tipo => DetalhamentoId.Valor(tipo.Id)).ToList();
+                    .ThenBy(tipo => ElementIdCompat.Valor(tipo.Id)).ToList();
         }
 
         internal static BuiltInCategory CategoriaTag(string categoria) => categoria == CategoriasAlvo.Eletroduto
@@ -63,7 +63,7 @@ namespace TrichesDoc.Revit.Documentacao
                     try
                     {
                         if (tag.IsOrphaned) continue;
-                        var ownerId = DetalhamentoId.Valor(tag.OwnerViewId);
+                        var ownerId = ElementIdCompat.Valor(tag.OwnerViewId);
                         if (!vistasEmPlanta.TryGetValue(ownerId, out var emPlanta))
                         {
                             var proprietaria = doc.GetElement(tag.OwnerViewId) as View;
@@ -100,7 +100,7 @@ namespace TrichesDoc.Revit.Documentacao
                                     ? PerfisEtiqueta.InclinacaoDiametro : PerfisEtiqueta.Diametro;
                             }
                         }
-                        var chave = (padrao, sistema, papel, perfil, DetalhamentoId.Valor(tag.GetTypeId()));
+                        var chave = (padrao, sistema, papel, perfil, ElementIdCompat.Valor(tag.GetTypeId()));
                         contagem.TryGetValue(chave, out var anterior);
                         contagem[chave] = (anterior.Local + (locais.Contains(ownerId) ? 1 : 0), anterior.Total + 1);
                     }
@@ -121,7 +121,7 @@ namespace TrichesDoc.Revit.Documentacao
             {
                 var frequencias = tipos.Select(tipo =>
                 {
-                    long id = DetalhamentoId.Valor(tipo.Id);
+                    long id = ElementIdCompat.Valor(tipo.Id);
                     var exato = uso.TryGetValue((grupo.Padrao, grupo.Sistema, grupo.Papel, grupo.Perfil, id), out var contagem);
                     if (!exato && grupo.Perfil == PerfisEtiqueta.InclinacaoDiametro)
                         uso.TryGetValue((grupo.Padrao, grupo.Sistema, grupo.Papel, PerfisEtiqueta.Diametro, id), out contagem);
@@ -143,12 +143,12 @@ namespace TrichesDoc.Revit.Documentacao
                 .Where(item => item.Ordem >= 0)
                 .Select(item => (item.Tipo, item.Ordem, Contagem: padroes.Select(padrao =>
                 {
-                    uso.TryGetValue((padrao, "", grupo.Papel, "", DetalhamentoId.Valor(item.Tipo.Id)), out var valor);
+                    uso.TryGetValue((padrao, "", grupo.Papel, "", ElementIdCompat.Valor(item.Tipo.Id)), out var valor);
                     return valor;
                 }).ToArray()))
                 .OrderByDescending(item => item.Contagem.Sum(contagem => contagem.Local))
                 .ThenByDescending(item => item.Contagem.Sum(contagem => contagem.Total))
-                .ThenBy(item => item.Ordem).ThenBy(item => DetalhamentoId.Valor(item.Tipo.Id))
+                .ThenBy(item => item.Ordem).ThenBy(item => ElementIdCompat.Valor(item.Tipo.Id))
                 .Select(item => item.Tipo.Id).FirstOrDefault();
         }
 
@@ -195,7 +195,7 @@ namespace TrichesDoc.Revit.Documentacao
                 ContinuidadesPrumada.Direcional(alvo.Continuidade);
             var gas = alvo.Categoria == CategoriasAlvo.Tubulacao && PadroesDetalhamento.VarianteGas(alvo.Padrao);
             if (!direcional && !gas) return tipo;
-            var chave = (alvo.Categoria, alvo.Padrao, alvo.Papel, direcional ? alvo.Continuidade : null, DetalhamentoId.Valor(tipo));
+            var chave = (alvo.Categoria, alvo.Padrao, alvo.Papel, direcional ? alvo.Continuidade : null, ElementIdCompat.Valor(tipo));
             if (cache != null && cache.TryGetValue(chave, out var anterior))
             {
                 if (anterior.Erro != null) throw new DetalhamentoIndisponivelException(anterior.Erro);

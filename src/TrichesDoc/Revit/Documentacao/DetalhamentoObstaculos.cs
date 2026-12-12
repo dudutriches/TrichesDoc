@@ -147,7 +147,7 @@ namespace TrichesDoc.Revit.Documentacao
             using (BoundingBoxXYZ box = element.get_BoundingBox(view))
             {
                 if (box == null)
-                    throw new InvalidOperationException($"Elemento {element.Id.IntegerValue} sem caixa geométrica consultável.");
+                    throw new InvalidOperationException($"Elemento {ElementIdCompat.Valor(element.Id)} sem caixa geométrica consultável.");
                 IEnumerable<XYZ> points = DetalhamentoFrame.Corners(box);
                 if (transform != null)
                     points = points.Select(transform.OfPoint);
@@ -177,7 +177,7 @@ namespace TrichesDoc.Revit.Documentacao
 
         private long Label(Element element)
         {
-            long key = element.Id.IntegerValue;
+            long key = ElementIdCompat.Valor(element.Id);
             _labels[key] = element.Category?.Name ?? element.GetType().Name;
             return key;
         }
@@ -303,10 +303,11 @@ namespace TrichesDoc.Revit.Documentacao
                 if (hosts.Count != 1)
                     return false;
                 ElementId host = hosts.First();
-                long type = tag.GetTypeId().IntegerValue;
+                long hostId = ElementIdCompat.Valor(host);
+                long type = ElementIdCompat.Valor(tag.GetTypeId());
                 string text = tag.TagText;
                 MedidaTintaDetalhamento sample = _ink.FirstOrDefault(item =>
-                    item.HostId == host.IntegerValue && item.TipoId == type && item.Texto == text);
+                    item.HostId == hostId && item.TipoId == type && item.Texto == text);
                 if (sample == null)
                     return false;
                 PontoPapel head = Frame.Paper(tag.TagHeadPosition);
@@ -363,7 +364,7 @@ namespace TrichesDoc.Revit.Documentacao
         }
 
         private static BuiltInCategory CategoryId(Element element) =>
-            (BuiltInCategory)(element.Category?.Id.IntegerValue ?? (int)BuiltInCategory.INVALID);
+            element.Category?.Id is ElementId id ? checked((BuiltInCategory)ElementIdCompat.Valor(id)) : BuiltInCategory.INVALID;
 
         private void Physical(Element element, View view, Transform transform, long? key = null)
         {
@@ -409,7 +410,7 @@ namespace TrichesDoc.Revit.Documentacao
                     options.View = view;
                 GeometryElement geometry = element.get_Geometry(options);
                 if (geometry == null)
-                    throw new InvalidOperationException($"Geometria extensa {element.Id.IntegerValue} sem contorno consultável.");
+                    throw new InvalidOperationException($"Geometria extensa {ElementIdCompat.Valor(element.Id)} sem contorno consultável.");
                 AddGeometry(element, geometry, transform, key, cad);
             }
         }
@@ -417,10 +418,10 @@ namespace TrichesDoc.Revit.Documentacao
         private void AddGeometry(Element element, GeometryElement geometry, Transform transform, long? key, bool cad)
         {
             int segments = 0;
-            var styles = new Dictionary<int, bool>();
+            var styles = new Dictionary<long, bool>();
             if (cad)
                 _notes.Add("Chamadas podem cruzar geometria do CAD. Confira textos incorporados à base sem camada identificável.");
-            foreach ((IList<XYZ> Points, int Style) path in GeometryPaths(geometry))
+            foreach (var path in GeometryPaths(geometry))
             {
                 if (path.Points.Count < 2)
                     continue;
@@ -428,14 +429,14 @@ namespace TrichesDoc.Revit.Documentacao
                 segments += path.Points.Count - 1;
                 if (cad && path.Style > 0 && !styles.ContainsKey(path.Style))
                 {
-                    var style = element.Document.GetElement(new ElementId(path.Style)) as GraphicsStyle;
+                    var style = element.Document.GetElement(ElementIdCompat.DeValor(path.Style)) as GraphicsStyle;
                     styles[path.Style] = style?.GraphicsStyleCategory != null && CadAnnotationLayer(style.GraphicsStyleCategory.Name);
                 }
                 AddPolyline(TransformPoints(path.Points, transform), key,
                     annotation: styles.TryGetValue(path.Style, out bool annotation) && annotation);
             }
             if (segments == 0)
-                throw new InvalidOperationException($"Geometria extensa {element.Id.IntegerValue} sem arestas consultáveis.");
+                throw new InvalidOperationException($"Geometria extensa {ElementIdCompat.Valor(element.Id)} sem arestas consultáveis.");
         }
 
         private static IEnumerable<XYZ> TransformPoints(IEnumerable<XYZ> points, Transform transform) =>
@@ -450,12 +451,12 @@ namespace TrichesDoc.Revit.Documentacao
             return CadAnnotationTokens.Overlaps(tokens) || (tokens.Contains("ANO") && tokens.Contains("CTA"));
         }
 
-        private static IEnumerable<(IList<XYZ> Points, int Style)> GeometryPaths(GeometryElement geometry, int parentStyle = -1)
+        private static IEnumerable<(IList<XYZ> Points, long Style)> GeometryPaths(GeometryElement geometry, long parentStyle = -1)
         {
             foreach (GeometryObject item in geometry)
             {
-                int styleId = item.GraphicsStyleId?.IntegerValue ?? -1;
-                int style = styleId > 0 ? styleId : parentStyle;
+                long styleId = ElementIdCompat.Valor(item.GraphicsStyleId);
+                long style = styleId > 0 ? styleId : parentStyle;
                 if (item is Curve curve)
                     yield return (curve.Tessellate(), style);
                 else if (item is PolyLine polyline)

@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using TrichesDoc.Plotagem;
+using TrichesDoc.Core.Plotagem;
 using Xunit;
 
 namespace TrichesDoc.Core.Tests
@@ -64,8 +64,47 @@ namespace TrichesDoc.Core.Tests
         public void EscolhePresetDoProjetoOuPadraoDoRevit(string salvo, string esperado)
         {
             var dwg = new RegrasDwg { Preset = salvo };
-            Assert.Equal(esperado, dwg.EscolherPreset(new[] { "Estrutura", "Padrão UnMEP" }) ?? "");
-            Assert.Null(dwg.EscolherPreset(Array.Empty<string>()));
+            var resolvida = dwg.Resolver(new[] { "Estrutura", "Padrão UnMEP" });
+            Assert.False(resolvida.CoresDaVista);
+            Assert.Equal(esperado, resolvida.Preset);
+            Assert.Equal(OpcaoDwg.Revit, dwg.Resolver(Array.Empty<string>()));
+        }
+
+        [Fact]
+        public void RgbSoAtuaAoSerEscolhidoENaoDependeDoProjeto()
+        {
+            var regras = new RegrasPlotter();
+            var nomes = new[] { "Padrão UnMEP", "Cores da vista (RGB)" };
+            Assert.Equal(OpcaoDwg.Automatica, regras.Dwg.Selecao);
+            Assert.Equal("Padrão UnMEP", regras.Dwg.Resolver(nomes).Preset);
+            var opcoes = OpcaoDwg.Listar(nomes);
+            Assert.Equal(4, opcoes.Length);
+            Assert.Equal("Cores da vista (RGB)", opcoes[1].ToString());
+            Assert.NotEqual(opcoes[1].ToString(), opcoes[3].ToString());
+            regras.Dwg.Selecao = opcoes[1];
+            Assert.Equal(OpcaoDwg.Rgb, regras.Copiar().Dwg.Resolver(nomes));
+            Assert.Equal(OpcaoDwg.Rgb, regras.Dwg.Resolver(Array.Empty<string>()));
+            regras.Dwg.Selecao = opcoes[3];
+            Assert.False(regras.Dwg.Resolver(nomes).CoresDaVista);
+            Assert.Equal(nomes[1], regras.Dwg.Resolver(nomes).Preset);
+            regras.Dwg.Selecao = OpcaoDwg.Automatica;
+            Assert.Equal("Padrão UnMEP", regras.Dwg.Resolver(nomes).Preset);
+        }
+
+        [Fact]
+        public void RgbSalvoNasRegrasNaoAlteraAPreferenciaDeOutraInstancia()
+        {
+            string caminho = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".json");
+            try
+            {
+                var anterior = new RegrasPlotter();
+                var edicao = anterior.Copiar();
+                edicao.Dwg.Selecao = OpcaoDwg.Rgb;
+                edicao.Salvar(caminho);
+                Assert.Equal(OpcaoDwg.Automatica, anterior.Dwg.Selecao);
+                Assert.Equal(OpcaoDwg.Rgb, RegrasPlotter.Carregar(caminho).Dwg.Selecao);
+            }
+            finally { File.Delete(caminho); }
         }
     }
 }

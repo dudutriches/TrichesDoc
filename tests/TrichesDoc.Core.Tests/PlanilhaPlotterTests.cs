@@ -4,7 +4,7 @@ using System.IO;
 using System.IO.Packaging;
 using System.Linq;
 using System.Xml;
-using TrichesDoc.Plotagem;
+using TrichesDoc.Core.Plotagem;
 using Xunit;
 
 namespace TrichesDoc.Core.Tests
