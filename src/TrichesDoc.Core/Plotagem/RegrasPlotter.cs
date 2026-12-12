@@ -8,7 +8,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using TrichesDoc.Core.Infra;
 
-namespace TrichesDoc.Plotagem
+namespace TrichesDoc.Core.Plotagem
 {
     internal sealed class RegrasPlotter
     {

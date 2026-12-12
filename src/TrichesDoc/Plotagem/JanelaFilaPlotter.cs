@@ -12,6 +12,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using TrichesDoc.Core.Infra;
 using TrichesDoc.Janelas;
+using TrichesDoc.Core.Plotagem;
 
 namespace TrichesDoc.Plotagem
 {

@@ -7,6 +7,7 @@ using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using TrichesDoc.Core.Infra;
 using TrichesDoc.Revit;
+using TrichesDoc.Core.Plotagem;
 
 namespace TrichesDoc.Plotagem
 {

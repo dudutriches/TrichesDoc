@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Xml;
 
-namespace TrichesDoc.Plotagem
+namespace TrichesDoc.Core.Plotagem
 {
     internal static class PlanilhaPlotter
     {

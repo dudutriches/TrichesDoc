@@ -6,7 +6,7 @@ using System.Text;
 using Newtonsoft.Json;
 using TrichesDoc.Core.Infra;
 
-namespace TrichesDoc.Plotagem
+namespace TrichesDoc.Core.Plotagem
 {
     internal sealed class BibliotecaPerfisNome
     {

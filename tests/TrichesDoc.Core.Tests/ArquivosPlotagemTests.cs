@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using TrichesDoc.Plotagem;
+using TrichesDoc.Core.Plotagem;
 using Xunit;
 
 namespace TrichesDoc.Core.Tests

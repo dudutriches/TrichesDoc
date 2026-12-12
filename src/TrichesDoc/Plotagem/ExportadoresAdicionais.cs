@@ -8,6 +8,7 @@ using Autodesk.Revit.DB;
 using Microsoft.VisualBasic.FileIO;
 using TrichesDoc.Core.Infra;
 using TrichesDoc.Revit;
+using TrichesDoc.Core.Plotagem;
 
 namespace TrichesDoc.Plotagem
 {

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Autodesk.Revit.DB;
 using Newtonsoft.Json;
+using TrichesDoc.Core.Plotagem;
 
 namespace TrichesDoc.Plotagem
 {

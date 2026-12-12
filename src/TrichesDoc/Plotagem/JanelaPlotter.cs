@@ -16,6 +16,8 @@ using System.Windows.Threading;
 using TrichesDoc.Core.Infra;
 using TrichesDoc.Janelas;
 using Forms = System.Windows.Forms;
+using TrichesDoc.Core.Plotagem;
+using Linha = TrichesDoc.Core.Plotagem.LinhaPlotagem;
 
 namespace TrichesDoc.Plotagem
 {
@@ -167,21 +169,8 @@ namespace TrichesDoc.Plotagem
 
         private bool Marcado(string nome) => Controle<CheckBox>(nome).IsChecked == true;
 
-        private bool ExibirLinha(object objeto)
-        {
-            var linha = (Linha)objeto;
-            int filtro = _filtro.SelectedIndex;
-            if ((filtro == 0 && linha.Item.Tipo != "Folha") ||
-                (filtro == 1 && linha.Item.Tipo != "Vista") ||
-                (filtro == 3 && !linha.Marcado) || (filtro == 4 && linha.Item.Tipo != "Tabela") ||
-                (filtro == 5 && !linha.Item.Vista3D) || _tiposOcultos.Contains(TipoDaLinha(linha.Item)))
-                return false;
-
-            string busca = _busca.Text.Trim();
-            return string.IsNullOrEmpty(busca) ||
-                (linha.Item.Numero ?? "").IndexOf(busca, StringComparison.CurrentCultureIgnoreCase) >= 0 ||
-                (linha.Item.Nome ?? "").IndexOf(busca, StringComparison.CurrentCultureIgnoreCase) >= 0;
-        }
+        private bool ExibirLinha(object objeto) =>
+            ((Linha)objeto).Visivel((FiltroPlotagem)_filtro.SelectedIndex, _busca.Text, _tiposOcultos);
 
         private void EncerrarEdicao()
         {
@@ -326,7 +315,7 @@ namespace TrichesDoc.Plotagem
             formatos.Text = string.Join(" · ", saidas.GroupBy(s => s.Formato).OrderBy(g => g.Key).Select(g =>
             {
                 int total = g.Count();
-                string nome = g.Key == FormatoPlotagem.Imagem ? (total == 1 ? "imagem" : "imagens") : RotuloFormato(g.Key);
+                string nome = g.Key == FormatoPlotagem.Imagem ? (total == 1 ? "imagem" : "imagens") : Linha.RotuloFormato(g.Key);
                 return $"{total}\u00A0{nome}";
             }));
             Controle<TextBlock>("Contagem").Text = saidas.Count == 0 ? "Nenhum arquivo previsto" :
@@ -344,7 +333,7 @@ namespace TrichesDoc.Plotagem
             _arquivos.Visibility = verArquivos ? Visibility.Visible : Visibility.Collapsed;
             _arquivos.ItemsSource = verArquivos ? saidas.Select((saida, indice) => new
             {
-                Formato = RotuloFormato(saida.Formato),
+                Formato = Linha.RotuloFormato(saida.Formato),
                 Arquivo = NomePrevisto(saida),
                 Origem = OrigemPrevista(saida, indice == 0 && pedido.CombinarPdf)
             }).ToList() : null;
@@ -472,57 +461,6 @@ namespace TrichesDoc.Plotagem
             }
             _pedido = pedido;
             _janela.DialogResult = true;
-        }
-
-        private sealed partial class Linha : INotifyPropertyChanged
-        {
-            private bool _marcado;
-            private string _arquivoAntesDoPadrao;
-            public Linha(ItemPlotagem item, bool marcado)
-            {
-                Item = item;
-                _marcado = marcado;
-                _nomeOriginal = item.Arquivo;
-            }
-
-            public ItemPlotagem Item { get; }
-            public void AplicarPadrao(string nome)
-            {
-                if (nome != null)
-                {
-                    if (_arquivoAntesDoPadrao == null) _arquivoAntesDoPadrao = Arquivo ?? "";
-                    Arquivo = nome;
-                }
-                else if (_arquivoAntesDoPadrao != null)
-                {
-                    Arquivo = _arquivoAntesDoPadrao;
-                    _arquivoAntesDoPadrao = null;
-                }
-            }
-
-            public string Arquivo
-            {
-                get => Item.Arquivo;
-                set
-                {
-                    if (Item.Arquivo == value) return;
-                    Item.Arquivo = value;
-                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Arquivo)));
-                }
-            }
-            public bool Marcado
-            {
-                get => _marcado && FormatosAtivos != FormatoPlotagem.Nenhum;
-                set
-                {
-                    if (Marcado == value || !PodeIncluir) return;
-                    if (value && FormatosAtivos == FormatoPlotagem.Nenhum) Item.Formatos = null;
-                    _marcado = value;
-                    NotificarSelecao();
-                }
-            }
-            private void NotificarSelecao() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
-            public event PropertyChangedEventHandler PropertyChanged;
         }
 
         private sealed class DonoDialogo : Forms.IWin32Window

@@ -7,7 +7,7 @@ using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 
-namespace TrichesDoc.Plotagem
+namespace TrichesDoc.Core.Plotagem
 {
     [JsonConverter(typeof(StringEnumConverter))]
     internal enum TipoCampoNome { Texto, Separador, Geral, Projeto, Folha, Vista }

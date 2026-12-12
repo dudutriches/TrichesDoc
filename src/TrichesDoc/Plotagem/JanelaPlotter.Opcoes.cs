@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -9,6 +8,8 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using TrichesDoc.Core.Plotagem;
+using Linha = TrichesDoc.Core.Plotagem.LinhaPlotagem;
 
 namespace TrichesDoc.Plotagem
 {
@@ -26,15 +27,12 @@ namespace TrichesDoc.Plotagem
         private Linha _origemArraste;
         private Point _inicioArraste;
 
-        private static string RotuloFormato(FormatoPlotagem formato) =>
-            formato == FormatoPlotagem.Imagem || formato == FormatoPlotagem.Excel ? formato.ToString() : formato.ToString().ToUpperInvariant();
-
         private void InicializarOpcoes(List<ItemPlotagem> itens)
         {
             foreach (FormatoPlotagem formato in Enum.GetValues(typeof(FormatoPlotagem)))
             {
                 if (formato == FormatoPlotagem.Nenhum) continue;
-                var nome = RotuloFormato(formato);
+                var nome = Linha.RotuloFormato(formato);
                 var fabrica = new FrameworkElementFactory(typeof(CheckBox));
                 fabrica.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
                 fabrica.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
@@ -174,9 +172,6 @@ namespace TrichesDoc.Plotagem
             linha.ModeloAplicado = modelo;
         }
 
-        [DllImport("shlwapi.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-        private static extern int StrCmpLogicalW(string a, string b);
-
         private void ConfigurarOrdem()
         {
             var original = _linhas.ToList();
@@ -184,9 +179,7 @@ namespace TrichesDoc.Plotagem
             botao.Click += (s,e) =>
             {
                 _ordem = (_ordem + 1) % 3;
-                var comparar = Comparer<string>.Create((a,b) => StrCmpLogicalW(a ?? "", b ?? ""));
-                var ordenadas = original.OrderBy(l => l.Item.Numero, comparar).ThenBy(l => l.Item.Nome, comparar);
-                var destino = _ordem == 0 ? original : (_ordem == 1 ? ordenadas.AsEnumerable() : ordenadas.Reverse()).ToList();
+                var destino = Linha.Ordenar(original, _ordem);
                 for (int i = 0; i < destino.Count; i++)
                     if (_linhas[i] != destino[i]) _linhas.Move(_linhas.IndexOf(destino[i]), i);
                 botao.Content = new[] { "Ordenar", "Número ↑", "Número ↓" }[_ordem];
@@ -224,45 +217,6 @@ namespace TrichesDoc.Plotagem
         {
             _ordem = 0;
             Controle<Button>("Ordenar").Content = "Ordenar";
-        }
-
-        private sealed partial class Linha
-        {
-            private readonly string _nomeOriginal;
-            internal string NomeOriginal => _nomeOriginal;
-            internal string ChavePerfil { get; set; }
-            private FormatoPlotagem _ativos;
-            private FormatoPlotagem FormatosAtivos => _ativos & Item.Disponiveis & (Item.Formatos ?? Item.Disponiveis);
-            public bool PodeIncluir => (_ativos & Item.Disponiveis) != 0;
-            public string ResumoFormatos => string.Join(" · ", Enum.GetValues(typeof(FormatoPlotagem)).Cast<FormatoPlotagem>()
-                .Where(Usa).Select(RotuloFormato));
-            internal void ExibirFormatos(FormatoPlotagem ativos)
-            {
-                if (_ativos == ativos) return;
-                _ativos = ativos;
-                NotificarSelecao();
-            }
-            internal string ModeloAplicado { get; set; }
-            private bool Pode(FormatoPlotagem formato) => (Item.Disponiveis & formato) != 0;
-            private bool Usa(FormatoPlotagem formato) => _marcado && (FormatosAtivos & formato) != 0;
-            private void Usar(FormatoPlotagem formato, bool usar)
-            {
-                if (!Pode(formato) || Usa(formato) == usar) return;
-                var formatos = Marcado ? Item.Formatos ?? Item.Disponiveis : FormatoPlotagem.Nenhum;
-                Item.Formatos = usar ? formatos | formato : formatos & ~formato;
-                _marcado = FormatosAtivos != FormatoPlotagem.Nenhum;
-                NotificarSelecao();
-            }
-            public bool PodePdf => Pode(FormatoPlotagem.Pdf);
-            public bool PodeDwg => Pode(FormatoPlotagem.Dwg);
-            public bool PodeIfc => Pode(FormatoPlotagem.Ifc);
-            public bool PodeImagem => Pode(FormatoPlotagem.Imagem);
-            public bool PodeExcel => Pode(FormatoPlotagem.Excel);
-            public bool UsaPdf { get => Usa(FormatoPlotagem.Pdf); set => Usar(FormatoPlotagem.Pdf, value); }
-            public bool UsaDwg { get => Usa(FormatoPlotagem.Dwg); set => Usar(FormatoPlotagem.Dwg, value); }
-            public bool UsaIfc { get => Usa(FormatoPlotagem.Ifc); set => Usar(FormatoPlotagem.Ifc, value); }
-            public bool UsaImagem { get => Usa(FormatoPlotagem.Imagem); set => Usar(FormatoPlotagem.Imagem, value); }
-            public bool UsaExcel { get => Usa(FormatoPlotagem.Excel); set => Usar(FormatoPlotagem.Excel, value); }
         }
     }
 }

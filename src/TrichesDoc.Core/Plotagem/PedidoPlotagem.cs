@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace TrichesDoc.Plotagem
+namespace TrichesDoc.Core.Plotagem
 {
     [Flags]
     internal enum FormatoPlotagem { Nenhum = 0, Pdf = 1, Dwg = 2, Ifc = 4, Imagem = 8, Excel = 16 }

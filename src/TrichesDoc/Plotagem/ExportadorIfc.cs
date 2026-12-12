@@ -10,6 +10,7 @@ using Revit.IFC.Common.Enums;
 using Revit.IFC.Common.Extensions;
 using TrichesDoc.Core.Infra;
 using TrichesDoc.Revit;
+using TrichesDoc.Core.Plotagem;
 
 namespace TrichesDoc.Plotagem
 {

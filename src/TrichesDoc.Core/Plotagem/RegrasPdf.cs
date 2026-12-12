@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-namespace TrichesDoc.Plotagem
+namespace TrichesDoc.Core.Plotagem
 {
     internal enum SaidaPdf { Individuais, Combinado, Ambos }
     internal enum CorPdf { Colorido, Cinza, PretoEBranco }

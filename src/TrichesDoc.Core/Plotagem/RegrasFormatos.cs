@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
 
-namespace TrichesDoc.Plotagem
+namespace TrichesDoc.Core.Plotagem
 {
     internal enum FormatoImagem { BMP, JPEGPequeno, JPEGMedio, JPEGAltaQualidade, PNG, TARGA, TIFF }
     internal enum FormatoIfc { Ifc, IfcXML, IfcZIP, IfcXMLZIP }
